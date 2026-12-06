@@ -1,3 +1,3 @@
-# Rhythm-of-life
+# QuestLife MVP 0.2.0
 
-Название репозитория: Rhythm-of-life
+См. [README_RU.md](README_RU.md) для инструкций по запуску, реализованных сценариев и ограничений.

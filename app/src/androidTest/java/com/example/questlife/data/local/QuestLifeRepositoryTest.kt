@@ -116,6 +116,15 @@ class QuestLifeRepositoryTest {
         assertEquals(0, db.queryLedgerCountForTest())
     }
 
+
+    @Test fun missingHabitIsNotSilentlyIgnored() = runBlocking {
+        repository.initialize()
+        assertThrows(NoSuchElementException::class.java) {
+            runBlocking { repository.setHabitProgress("missing-habit", LocalDate.now(), 1) }
+        }
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
     @Test fun familyGoalRequiresSeparateConfirmation() = runBlocking {
         repository.addFamilyGoal("Уборка", 1)
         val goal = db.familyGoals().observeAll().first().single()

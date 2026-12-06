@@ -1,8 +1,10 @@
 package com.example.questlife.data.local
 
 import androidx.room.withTransaction
-import com.example.questlife.domain.XpMath
 import com.example.questlife.domain.MvpRewardPolicy
+import com.example.questlife.domain.XpMath
+import com.example.questlife.domain.habit.HabitProgressCommand
+import com.example.questlife.domain.habit.RecordHabitProgressUseCase
 import com.example.questlife.domain.quest.SetQuestCompletionUseCase
 import com.example.questlife.domain.task.SetTaskCompletionUseCase
 import kotlinx.coroutines.flow.Flow
@@ -15,10 +17,10 @@ class QuestLifeRepository(
     private val setTaskCompletion: SetTaskCompletionUseCase =
         SetTaskCompletionUseCase(RoomTaskCompletionGateway(db, userId)),
     private val setQuestCompletion: SetQuestCompletionUseCase =
-        SetQuestCompletionUseCase(RoomQuestCompletionGateway(db, userId))
+        SetQuestCompletionUseCase(RoomQuestCompletionGateway(db, userId)),
+    private val recordHabitProgress: RecordHabitProgressUseCase =
+        RecordHabitProgressUseCase(RoomHabitProgressGateway(db, userId))
 ) {
-    private val rewards = RoomXpRewardGateway(db, userId)
-
     val tasks: Flow<List<TaskEntity>> = db.tasks().observeAll()
     val habits: Flow<List<HabitEntity>> = db.habits().observeAll()
     val quests: Flow<List<QuestEntity>> = db.quests().observeAll()
@@ -61,22 +63,21 @@ class QuestLifeRepository(
     }
 
     suspend fun setHabitProgress(habitId: String, date: LocalDate, value: Int) {
-        db.withTransaction {
-            val habit = db.habits().find(habitId) ?: return@withTransaction
-            val safeValue = value.coerceAtLeast(0)
-            val key = "$habitId:$date"
-            db.habits().putProgress(
-                HabitProgressEntity(
-                    id = key, habitId = habitId, localDate = date.toString(),
-                    actualValue = safeValue, updatedAt = System.currentTimeMillis()
-                )
+        val habit = db.habits().find(habitId)
+            ?: throw NoSuchElementException("Habit not found: $habitId")
+
+        recordHabitProgress(
+            HabitProgressCommand(
+                habitId = habitId,
+                // Compatibility key for the current daily MVP only.
+                // OPEN-301 must be resolved before this becomes a universal period model.
+                periodId = date.toString(),
+                localDate = date,
+                actualValue = value.coerceAtLeast(0),
+                targetValue = habit.targetValue,
+                fullPeriodRewardUnits = habit.fullPeriodRewardUnits
             )
-            reconcileXp(
-                sourceType = "HABIT_PERIOD",
-                sourceId = key,
-                targetUnits = XpMath.proportional(habit.fullPeriodRewardUnits, safeValue, habit.targetValue)
-            )
-        }
+        )
     }
 
     suspend fun addQuest(title: String, rewardXp: Long) {
@@ -119,9 +120,5 @@ class QuestLifeRepository(
                 db.familyGoals().updateProgress(id, goal.currentValue, "COMPLETED")
             }
         }
-    }
-
-    private suspend fun reconcileXp(sourceType: String, sourceId: String, targetUnits: Long) {
-        rewards.reconcile(sourceType, sourceId, targetUnits)
     }
 }

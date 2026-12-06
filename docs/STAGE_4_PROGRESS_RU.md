@@ -2,14 +2,13 @@
 
 Дата: 2026-12-07  
 Ветка: Dev  
-Статус: Task + Reward и базовая граница Quest completion реализованы в исходниках; локальная компиляция и тесты не подтверждены.
+Статус: Task + Reward, базовый Quest completion и Habit progress vertical slice реализованы в исходниках; локальная компиляция и тесты не подтверждены.
 
 ## Реализовано
 
 ### Task completion
 - Domain port `TaskCompletionGateway` и `SetTaskCompletionUseCase`.
 - Room adapter `RoomTaskCompletionGateway`.
-- Repository сохраняет прежний публичный метод и делегирует use case.
 - Task status и XP ledger reconciliation выполняются в одной Room transaction.
 - Несуществующая задача возвращает явную ошибку.
 - Повторная установка того же состояния не создаёт новую ledger-запись.
@@ -17,42 +16,45 @@
 ### Reward reconciliation
 - Общий Room adapter `RoomXpRewardGateway`.
 - Начисление/компенсация через target-net reconciliation.
-- Ledger append-only.
-- Idempotency key включает owner/source/revision/target; revision — количество ledger entries данного источника.
-- Повтор после commit приводит к no-op по target balance; новое начисление после revoke получает новую revision.
-- Snapshot сохраняет previous net, target и delta.
-- Gateway используется текущими Task/Habit/Quest путями. Для Habit отдельный Domain use case пока не создан.
+- Ledger append-only; корректировки — отдельные compensation entries.
+- Idempotency key учитывает owner/source/revision/target.
+- Gateway используется текущими Task/Habit/Quest путями.
 
 ### Quest completion (текущий MVP)
 - Domain port `QuestCompletionGateway` и `SetQuestCompletionUseCase`.
 - Room adapter `RoomQuestCompletionGateway`.
-- Repository сохраняет публичный метод `completeQuest`, но делегирует use case.
-- Quest status и XP reconciliation атомарны.
+- Quest state и XP reconciliation атомарны.
 - Поддерживаются только текущие состояния ACTIVE ↔ COMPLETED; неизвестное состояние блокирует операцию.
 - Повтор completion не дублирует XP; reopen создаёт compensation; повторное completion после reopen создаёт новую ledger revision.
-- Отсутствующий Quest возвращает NotFound-подобную ошибку, ledger не меняется.
+- Полная QuestOffer/QuestInstance модель не реализована.
+
+### Habit progress (текущая дневная MVP-модель)
+- Добавлен Domain port `HabitProgressGateway` и `RecordHabitProgressUseCase`.
+- Добавлен Room adapter `RoomHabitProgressGateway`.
+- Repository делегирует запись прогресса use case.
+- Расчёт пропорциональной награды находится в Domain и использует целочисленный HALF_UP `XpMath`.
+- Значение прогресса сохраняется полностью, включая значения выше 100%; reward target ограничивается полной наградой.
+- Уменьшение прогресса пересчитывает target и вызывает компенсацию через общий reward gateway.
+- Прогресс и ledger adjustment выполняются в одной Room transaction.
+- Отсутствующая привычка вызывает явную ошибку.
+- `periodId` передаётся как непрозрачный ключ. В текущем MVP он равен localDate; это временная совместимость, а не решение OPEN-301.
+
+## Открытый блокер OPEN-301
+Не определена универсальная модель периодов для daily/weekly/interval/multiple slots, timezone и DST. Поэтому:
+- не добавлялись schedule/period Entity и колонки;
+- не менялась Room v1;
+- не реализовывались streak, skip credits, расписание и статистика;
+- не объявлялось, что Habit Engine завершён.
 
 ## Тесты добавлены, запуск не подтверждён
-- Unit: Task и Quest use cases делегируют валидные команды и отклоняют пустые id.
-- Instrumentation: Task completion/reopen/re-completion/missing task.
-- Instrumentation: Quest completion/reopen/re-completion/missing quest.
-- Существующие Habit/Family tests сохранены.
-
-## Схема и продуктовые правила
-- Room schema остаётся v1; Entity, columns, indices и migrations не менялись.
-- XP rates и формулы не менялись.
-- UI и полноценная QuestOffer/QuestInstance модель не переносились.
-
-## Проверка без GitHub Actions
-GitHub Actions для проверки проекта не используются. Требуется локально выполнить:
-1. `./gradlew --no-daemon :app:testDebugUnitTest`
-2. `./gradlew --no-daemon :app:assembleDebug`
-3. Instrumentation tests на API 26+ emulator/device.
-До выполнения этих команд результаты остаются NOT VERIFIED.
+- Unit: Task, Quest и Habit use cases.
+- Unit: partial reward, >100% progress, reward cap, progress reduction и invalid input.
+- Instrumentation: Task/Quest completion и reversal, Habit partial/full progress, reward reconciliation.
+- Отдельно требуется проверить rollback и перезапуск БД на устройстве.
 
 ## Следующие срезы
-1. Habit — после закрытия OPEN-301: стабильная модель периода, расписание, типизированный прогресс и Reward.
-2. Quest Offer/Instance — отдельные состояния, snapshots и DAG после проектирования schema migration.
-3. Family/Contribution — события вклада, подтверждения, веса и Largest Remainder по FQ decisions.
-4. RPG/Reward — атрибуты, навыки, Coins и achievements только после согласованных contracts.
+1. Закрыть OPEN-301 на основе утверждённых правил; затем реализовать Habit schedule/period/streak/skip credits/statistics.
+2. Quest Offer/Instance — отдельные состояния, snapshots, DAG и migration после сверки OPEN-307.
+3. Family/Contribution — события вклада, подтверждения, веса и Largest Remainder после закрытия OPEN-303/304.
+4. RPG/Reward — атрибуты, навыки, Coins и achievements по утверждённым contracts.
 5. Presentation — ViewModel и UiState по одному экрану.

@@ -1,8 +1,8 @@
 # Этап 4 — журнал реализации бизнес-процессов
 
-Дата: 2026-12-06  
+Дата: 2026-12-07  
 Ветка: Dev  
-Статус: первый вертикальный срез Task + Reward реализован в исходниках; компиляция и тесты не подтверждены.
+Статус: Task + Reward и базовая граница Quest completion реализованы в исходниках; локальная компиляция и тесты не подтверждены.
 
 ## Реализовано
 
@@ -21,24 +21,38 @@
 - Idempotency key включает owner/source/revision/target; revision — количество ledger entries данного источника.
 - Повтор после commit приводит к no-op по target balance; новое начисление после revoke получает новую revision.
 - Snapshot сохраняет previous net, target и delta.
-- Gateway используется текущими Task/Habit/Quest путями. Для Habit и Quest отдельные Domain use cases пока не созданы.
+- Gateway используется текущими Task/Habit/Quest путями. Для Habit отдельный Domain use case пока не создан.
 
-## Тесты добавлены, но не запущены
-- Unit: use case делегирует валидную команду и отклоняет пустой id.
-- Instrumentation: повтор completion, reopen/compensation, повторное completion после reopen, отсутствующая задача.
-- Существующие Habit/Quest/Family integration tests сохранены.
+### Quest completion (текущий MVP)
+- Domain port `QuestCompletionGateway` и `SetQuestCompletionUseCase`.
+- Room adapter `RoomQuestCompletionGateway`.
+- Repository сохраняет публичный метод `completeQuest`, но делегирует use case.
+- Quest status и XP reconciliation атомарны.
+- Поддерживаются только текущие состояния ACTIVE ↔ COMPLETED; неизвестное состояние блокирует операцию.
+- Повтор completion не дублирует XP; reopen создаёт compensation; повторное completion после reopen создаёт новую ledger revision.
+- Отсутствующий Quest возвращает NotFound-подобную ошибку, ledger не меняется.
+
+## Тесты добавлены, запуск не подтверждён
+- Unit: Task и Quest use cases делегируют валидные команды и отклоняют пустые id.
+- Instrumentation: Task completion/reopen/re-completion/missing task.
+- Instrumentation: Quest completion/reopen/re-completion/missing quest.
+- Существующие Habit/Family tests сохранены.
 
 ## Схема и продуктовые правила
 - Room schema остаётся v1; Entity, columns, indices и migrations не менялись.
 - XP rates и формулы не менялись.
-- UI и остальные процессы не переносились целиком.
+- UI и полноценная QuestOffer/QuestInstance модель не переносились.
 
-## CI
-Первый запуск остановился на устаревшем Android setup action, второй — потому что sdkmanager не был добавлен в PATH. Workflow теперь использует предустановленный SDK runner напрямую по `/usr/local/lib/android/sdk`, настраивает PATH и вызывает sdkmanager по абсолютному пути. Следующий запуск должен подтвердить Gradle, compilation и tests; до этого всё остаётся NOT VERIFIED.
+## Проверка без GitHub Actions
+GitHub Actions для проверки проекта не используются. Требуется локально выполнить:
+1. `./gradlew --no-daemon :app:testDebugUnitTest`
+2. `./gradlew --no-daemon :app:assembleDebug`
+3. Instrumentation tests на API 26+ emulator/device.
+До выполнения этих команд результаты остаются NOT VERIFIED.
 
 ## Следующие срезы
 1. Habit — после закрытия OPEN-301: стабильная модель периода, расписание, типизированный прогресс и Reward.
-2. Quest — Offer/Instance state machine и snapshots по Q decisions.
+2. Quest Offer/Instance — отдельные состояния, snapshots и DAG после проектирования schema migration.
 3. Family/Contribution — события вклада, подтверждения, веса и Largest Remainder по FQ decisions.
 4. RPG/Reward — атрибуты, навыки, Coins и achievements только после согласованных contracts.
 5. Presentation — ViewModel и UiState по одному экрану.

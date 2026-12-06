@@ -87,9 +87,33 @@ class QuestLifeRepositoryTest {
         repository.completeQuest(quest.id, true)
         repository.completeQuest(quest.id, true)
         assertEquals(2_500L, db.xpLedger().total("local-user"))
+        assertEquals(1, db.queryLedgerCountForTest())
 
         repository.completeQuest(quest.id, false)
         assertEquals(0L, db.xpLedger().total("local-user"))
+        assertEquals(2, db.queryLedgerCountForTest())
+    }
+
+    @Test fun completingQuestAgainAfterReversalCreatesNewLedgerRevision() = runBlocking {
+        repository.initialize()
+        repository.addQuest("Повторный квест", 10)
+        val quest = db.quests().observeAll().first().single()
+
+        repository.completeQuest(quest.id, true)
+        repository.completeQuest(quest.id, false)
+        repository.completeQuest(quest.id, true)
+
+        assertEquals(1_000L, db.xpLedger().total("local-user"))
+        assertEquals(3, db.queryLedgerCountForTest())
+        assertEquals("COMPLETED", db.quests().find(quest.id)?.status)
+    }
+
+    @Test fun missingQuestDoesNotCreateLedgerEntry() = runBlocking {
+        repository.initialize()
+        assertThrows(NoSuchElementException::class.java) {
+            runBlocking { repository.completeQuest("missing-quest", true) }
+        }
+        assertEquals(0, db.queryLedgerCountForTest())
     }
 
     @Test fun familyGoalRequiresSeparateConfirmation() = runBlocking {

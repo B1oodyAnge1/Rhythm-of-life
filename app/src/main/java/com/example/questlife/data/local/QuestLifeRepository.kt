@@ -3,6 +3,7 @@ package com.example.questlife.data.local
 import androidx.room.withTransaction
 import com.example.questlife.domain.XpMath
 import com.example.questlife.domain.MvpRewardPolicy
+import com.example.questlife.domain.quest.SetQuestCompletionUseCase
 import com.example.questlife.domain.task.SetTaskCompletionUseCase
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -12,7 +13,9 @@ class QuestLifeRepository(
     private val db: AppDatabase,
     private val userId: String = "local-user",
     private val setTaskCompletion: SetTaskCompletionUseCase =
-        SetTaskCompletionUseCase(RoomTaskCompletionGateway(db, userId))
+        SetTaskCompletionUseCase(RoomTaskCompletionGateway(db, userId)),
+    private val setQuestCompletion: SetQuestCompletionUseCase =
+        SetQuestCompletionUseCase(RoomQuestCompletionGateway(db, userId))
 ) {
     private val rewards = RoomXpRewardGateway(db, userId)
 
@@ -88,18 +91,7 @@ class QuestLifeRepository(
     }
 
     suspend fun completeQuest(id: String, completed: Boolean) {
-        db.withTransaction {
-            val quest = db.quests().find(id) ?: return@withTransaction
-            db.quests().setStatus(
-                id, if (completed) "COMPLETED" else "ACTIVE",
-                if (completed) System.currentTimeMillis() else null
-            )
-            reconcileXp(
-                sourceType = "QUEST",
-                sourceId = id,
-                targetUnits = if (completed) quest.rewardXpUnits else 0L
-            )
-        }
+        setQuestCompletion(id, completed)
     }
 
     suspend fun addFamilyGoal(title: String, target: Int) {

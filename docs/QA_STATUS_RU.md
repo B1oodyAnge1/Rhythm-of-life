@@ -6,6 +6,7 @@
 - Task/Quest/Habit source state and their XP ledger adjustments commit or roll back in one Room transaction.
 - Missing Task/Quest/Habit ids are reported rather than silently ignored.
 - Repeated completion/progress commands reconcile to a target reward instead of adding duplicate XP.
+- Negative Habit progress is rejected before persistence.
 - Habit progress is preserved above 100%; only its XP target is capped at the full-period reward.
 - Habit progress reduction lowers the target reward and appends compensation through the shared reward gateway.
 - The current daily MVP key remains compatible with existing habit_progress rows. The key is explicitly not the final universal period model.

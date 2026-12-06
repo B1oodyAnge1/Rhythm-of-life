@@ -3,14 +3,19 @@ package com.example.questlife.data.local
 import androidx.room.withTransaction
 import com.example.questlife.domain.XpMath
 import com.example.questlife.domain.MvpRewardPolicy
+import com.example.questlife.domain.task.SetTaskCompletionUseCase
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.util.UUID
 
 class QuestLifeRepository(
     private val db: AppDatabase,
-    private val userId: String = "local-user"
+    private val userId: String = "local-user",
+    private val setTaskCompletion: SetTaskCompletionUseCase =
+        SetTaskCompletionUseCase(RoomTaskCompletionGateway(db, userId))
 ) {
+    private val rewards = RoomXpRewardGateway(db, userId)
+
     val tasks: Flow<List<TaskEntity>> = db.tasks().observeAll()
     val habits: Flow<List<HabitEntity>> = db.habits().observeAll()
     val quests: Flow<List<QuestEntity>> = db.quests().observeAll()
@@ -38,16 +43,7 @@ class QuestLifeRepository(
     }
 
     suspend fun setTaskCompleted(id: String, completed: Boolean) {
-        db.withTransaction {
-            val task = db.tasks().find(id) ?: return@withTransaction
-            val now = System.currentTimeMillis()
-            db.tasks().setStatus(id, if (completed) "COMPLETED" else "OPEN", if (completed) now else null)
-            reconcileXp(
-                sourceType = "TASK",
-                sourceId = id,
-                targetUnits = if (completed) MvpRewardPolicy.TASK_XP_UNITS else 0L
-            )
-        }
+        setTaskCompletion(id, completed)
     }
 
     suspend fun addHabit(title: String, inputType: String, target: Int, unit: String) {
@@ -118,7 +114,6 @@ class QuestLifeRepository(
 
     suspend fun incrementFamilyGoal(id: String) {
         db.withTransaction {
-            // Read-modify-write is performed from a fresh query to avoid stale UI values.
             val goal = db.familyGoals().find(id) ?: return@withTransaction
             val next = (goal.currentValue + 1).coerceAtMost(goal.targetValue)
             db.familyGoals().updateProgress(id, next, if (next >= goal.targetValue) "PENDING_CONFIRMATION" else "ACTIVE")
@@ -135,22 +130,6 @@ class QuestLifeRepository(
     }
 
     private suspend fun reconcileXp(sourceType: String, sourceId: String, targetUnits: Long) {
-        val current = db.xpLedger().netForSource(userId, sourceType, sourceId)
-        val delta = targetUnits - current
-        if (delta == 0L) return
-        db.xpLedger().append(
-            XpLedgerEntity(
-                id = UUID.randomUUID().toString(),
-                userId = userId,
-                sourceType = sourceType,
-                sourceId = sourceId,
-                xpUnits = delta,
-                transactionType = if (delta > 0) "CREDIT" else "COMPENSATION",
-                idempotencyKey = UUID.randomUUID().toString(),
-                policyVersion = MvpRewardPolicy.VERSION,
-                calculationSnapshot = """{"sourceType":"$sourceType","sourceId":"$sourceId","targetUnits":$targetUnits}""",
-                occurredAt = System.currentTimeMillis()
-            )
-        )
+        rewards.reconcile(sourceType, sourceId, targetUnits)
     }
 }

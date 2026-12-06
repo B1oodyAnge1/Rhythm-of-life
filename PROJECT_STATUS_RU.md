@@ -1,32 +1,34 @@
 # QuestLife — статус MVP 0.3.1
 
-**Статус:** исходники локального MVP подготовлены. Компиляция, тесты и runtime QA не подтверждены.
+**Статус:** первый вертикальный срез этапа 4 реализован в исходниках. Компиляция, тесты и runtime QA пока не подтверждены.
 
 ## Этапы разработки
-- Этап 1: восстановление Gradle Wrapper и добавление CI workflow; результат сборки должен подтверждаться CI.
-- Этап 2: инвентаризация функциональности и классификация решений — выполнена; [отчёт](docs/FUNCTIONAL_INVENTORY_RU.md).
-- Этап 3: целевые архитектурные контракты, бизнес-процессы, зависимости и план миграции — документация подготовлена; реализация ещё не начата. [Архитектура](docs/ARCHITECTURE_CONTRACTS_RU.md) · [Процессы](docs/BUSINESS_PROCESS_CONTRACTS_RU.md) · [Миграции](docs/DATA_MIGRATION_PLAN_RU.md) · [Решения](docs/STAGE_3_DECISIONS_RU.md).
+- Этап 1: Gradle Wrapper и CI workflow добавлены; статус CI проверяется отдельно.
+- Этап 2: инвентаризация функциональности — выполнена; [отчёт](docs/FUNCTIONAL_INVENTORY_RU.md).
+- Этап 3: архитектурные контракты, бизнес-процессы, зависимости и план миграции — подготовлены; [архитектура](docs/ARCHITECTURE_CONTRACTS_RU.md), [процессы](docs/BUSINESS_PROCESS_CONTRACTS_RU.md), [миграции](docs/DATA_MIGRATION_PLAN_RU.md), [решения](docs/STAGE_3_DECISIONS_RU.md).
+- Этап 4: Task + Reward vertical slice реализован; [журнал](docs/STAGE_4_PROGRESS_RU.md). Habit/Quest/Family/RPG переносы ещё впереди.
 
 ## Реализовано
 - Задачи: создание, приоритет, выполнение и отмена выполнения.
+- Task completion вызывает Domain use case и Room gateway.
+- Task state и XP ledger reconciliation атомарны.
+- Отсутствующая задача возвращает ошибку вместо молчаливого no-op.
+- Reward reconciliation использует append-only ledger, компенсации и source revision в idempotency key.
 - Привычки: Binary / Numeric / Duration / Count, дневная цель, частичный прогресс и история периодов.
-- Reward Engine MVP: целочисленный XP, ledger append-only, компенсационные записи.
 - RPG MVP: общий XP персонажа, уровень и прогресс до следующего уровня.
 - Квесты MVP: пользовательское создание, фиксированная награда, завершение и отзыв.
 - Семейные цели MVP: локальный вклад и отдельное подтверждение.
-- UI: пять разделов, создание задач/привычек через общий bottom sheet, формы квеста и семейной цели.
+- UI: пять разделов, формы задач/привычек/квеста/семейной цели.
 
 ## Данные и архитектура
-- Room v1, сокращённая схема из 7 Entity.
+- Room v1, 7 Entity; схема на этапе 4 не менялась.
 - XP хранится в сотых долях единицы.
-- Изменение XP выполняется в транзакции с изменением исходной записи.
 - История XP не переписывается: коррекция добавляется отдельной ledger-записью.
-- Destructive migration fallback отсутствует; будущие изменения схемы требуют явных миграций.
 - Backend и синхронизация отложены.
-- Этап 3 не менял код приложения и схему БД; он фиксирует целевые контракты и открытые вопросы перед реализацией.
+- Reward gateway теперь общий для текущих Task/Habit/Quest путей; полноценные Domain use cases для остальных процессов будут отдельными срезами.
 
 ## Не реализовано
 Полные Habit, Quest, Achievement, Family Quest и Contribution Engine; Coins/долги/магазин; атрибуты и навыки; уведомления; backup/restore; multi-device sync и аккаунты.
 
 ## Проверки
-Исходники и конфигурация статически проверены. Gradle Sync, Kotlin compilation, unit/instrumentation tests и сборка APK в доступной среде не выполнялись. Перед выпуском выполнить release gate из docs/QA_STATUS_RU.md.
+Unit и instrumentation тесты добавлены, но не запускались в этой среде. Gradle Sync, Kotlin compilation, APK и runtime не подтверждены. См. [QA status](docs/QA_STATUS_RU.md).

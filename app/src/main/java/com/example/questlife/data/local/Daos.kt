@@ -23,7 +23,7 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun find(id: String): TaskEntity?
     @Query("UPDATE tasks SET status = :status, completedAt = :completedAt WHERE id = :id")
-    suspend fun setStatus(id: String, status: String, completedAt: Long?)
+    suspend fun setStatus(id: String, status: String, completedAt: Long?): Int
 }
 
 @Dao
@@ -80,4 +80,6 @@ interface XpLedgerDao {
     suspend fun countEntries(): Int
     @Query("SELECT COALESCE(SUM(xpUnits), 0) FROM xp_ledger WHERE userId = :userId AND sourceType = :sourceType AND sourceId = :sourceId")
     suspend fun netForSource(userId: String, sourceType: String, sourceId: String): Long
+    @Query("SELECT COUNT(*) FROM xp_ledger WHERE userId = :userId AND sourceType = :sourceType AND sourceId = :sourceId")
+    suspend fun countForSource(userId: String, sourceType: String, sourceId: String): Int
 }

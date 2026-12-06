@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +40,28 @@ class QuestLifeRepositoryTest {
         repository.setTaskCompleted(task.id, false)
         assertEquals(0L, db.xpLedger().total("local-user"))
         assertEquals(2, db.queryLedgerCountForTest())
+    }
+
+    @Test fun completingAgainAfterReversalCreatesANewLedgerRevision() = runBlocking {
+        repository.initialize()
+        repository.addTask("Повтор", null, "NONE")
+        val task = db.tasks().observeAll().first().single()
+
+        repository.setTaskCompleted(task.id, true)
+        repository.setTaskCompleted(task.id, false)
+        repository.setTaskCompleted(task.id, true)
+
+        assertEquals(500L, db.xpLedger().total("local-user"))
+        assertEquals(3, db.queryLedgerCountForTest())
+        assertEquals("COMPLETED", db.tasks().find(task.id)?.status)
+    }
+
+    @Test fun missingTaskIsNotSilentlyIgnored() = runBlocking {
+        repository.initialize()
+        assertThrows(NoSuchElementException::class.java) {
+            runBlocking { repository.setTaskCompleted("missing-task", true) }
+        }
+        assertEquals(0, db.queryLedgerCountForTest())
     }
 
     @Test fun habitRewardTracksPartialPeriodProgress() = runBlocking {

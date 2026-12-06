@@ -260,7 +260,7 @@ private fun TodayScreen(
         item { Text("Задачи", style = MaterialTheme.typography.titleMedium) }
         items(tasks.filter { it.status != "COMPLETED" }, key = { it.id }) { TaskItem(it, onTask) }
         item { Text("Привычки", style = MaterialTheme.typography.titleMedium) }
-        items(habits, key = { it.id }) { HabitItem(it, progress[it.id]) { onHabit(it, it2 -> it2) } }
+        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id]) { value -> onHabit(habit, value) } }
         item { Text("Активные квесты: ${quests.count { it.status == "ACTIVE" }}") }
         item { Text("Уровень персонажа: ${level.level}") }
     }

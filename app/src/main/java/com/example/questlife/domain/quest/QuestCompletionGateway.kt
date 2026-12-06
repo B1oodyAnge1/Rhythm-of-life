@@ -1,7 +1,7 @@
 package com.example.questlife.domain.quest
 
 /**
- * Domain port for the atomic completion/reversal of an accepted quest instance.
+ * Domain port for the current Quest MVP completion/reversal operation.
  * Persistence and reward reconciliation are owned by the adapter.
  */
 interface QuestCompletionGateway {

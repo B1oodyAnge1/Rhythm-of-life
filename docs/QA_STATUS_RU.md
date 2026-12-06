@@ -11,7 +11,7 @@
 - Unit and instrumentation tests were added for Task completion, reversal and missing tasks.
 
 ## CI history
-The first CI attempt for stage 4 failed before Gradle execution: android-actions/setup-android@v3 attempted to install the removed SDK package `tools`. The workflow was updated to use the runner-provided sdkmanager directly. A new CI run must verify the corrected setup, Gradle, compilation and tests.
+Two CI attempts failed before Gradle execution due to Android SDK setup: first an obsolete setup action attempted to install removed package `tools`; then the runner-provided `sdkmanager` was not in PATH. Workflow now configures the runner's preinstalled SDK at `/usr/local/lib/android/sdk` and invokes its sdkmanager by absolute path. A new run must verify this setup and the actual build.
 
 ## Not verified
 No successful Gradle Sync, Kotlin compilation, unit tests, instrumentation tests or APK build has yet been confirmed. Added tests are not evidence of passing tests.

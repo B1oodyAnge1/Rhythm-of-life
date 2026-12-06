@@ -9,7 +9,7 @@
 ### Task completion
 - Domain port `TaskCompletionGateway` и `SetTaskCompletionUseCase`.
 - Room adapter `RoomTaskCompletionGateway`.
-- Публичный метод repository сохранён для обратной совместимости UI, но делегирует use case.
+- Repository сохраняет прежний публичный метод и делегирует use case.
 - Task status и XP ledger reconciliation выполняются в одной Room transaction.
 - Несуществующая задача возвращает явную ошибку.
 - Повторная установка того же состояния не создаёт новую ledger-запись.
@@ -21,7 +21,7 @@
 - Idempotency key включает owner/source/revision/target; revision — количество ledger entries данного источника.
 - Повтор после commit приводит к no-op по target balance; новое начисление после revoke получает новую revision.
 - Snapshot сохраняет previous net, target и delta.
-- Общий gateway используется текущими Task/Habit/Quest путями. Для Habit и Quest отдельные Domain use cases пока не созданы.
+- Gateway используется текущими Task/Habit/Quest путями. Для Habit и Quest отдельные Domain use cases пока не созданы.
 
 ## Тесты добавлены, но не запущены
 - Unit: use case делегирует валидную команду и отклоняет пустой id.
@@ -34,7 +34,7 @@
 - UI и остальные процессы не переносились целиком.
 
 ## CI
-Первый запуск после реализации остановился до Gradle: установленный Android SDK уже содержал актуальный sdkmanager, а android-actions/setup-android@v3 пытался вызвать удалённый пакет `tools`. Workflow исправлен: используется sdkmanager, уже установленный на GitHub runner. Повторный CI запуск должен подтвердить Gradle, compilation и тесты; до этого всё остаётся NOT VERIFIED.
+Первый запуск остановился на устаревшем Android setup action, второй — потому что sdkmanager не был добавлен в PATH. Workflow теперь использует предустановленный SDK runner напрямую по `/usr/local/lib/android/sdk`, настраивает PATH и вызывает sdkmanager по абсолютному пути. Следующий запуск должен подтвердить Gradle, compilation и tests; до этого всё остаётся NOT VERIFIED.
 
 ## Следующие срезы
 1. Habit — после закрытия OPEN-301: стабильная модель периода, расписание, типизированный прогресс и Reward.

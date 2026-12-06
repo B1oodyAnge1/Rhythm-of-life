@@ -1,20 +1,24 @@
 # QuestLife — статус исходного проекта
 
-Основной baseline: `questlife_today_viewmodel_v3.zip` (TodayViewModel v3).
+Актуальный baseline: QuestLife MVP 0.3.1.
 
-## Важно
-- Это UI/ViewModel starter, а не завершённое приложение.
-- Репозитории в текущем baseline — in-memory demo; постоянного хранения нет.
-- Room starter и Entity/DAO архивы находятся в `archive/` отдельно и не интегрированы.
-- В предыдущем аудите отмечалась ошибка в `achievement_entitlements`; исправление не подтверждено.
-- XP/Quest summary — placeholder.
-- Gradle build и тесты не подтверждены. Не заявляется, что проект компилируется.
-- Backend и sync отложены.
+## Состав
+- Активный Android MVP на Kotlin, Jetpack Compose и Room.
+- Room-backed local repositories и append-only XP ledger.
+- Доменные расчёты XP/уровня.
+- Пять основных UI-разделов и форма создания задач/привычек.
+- Документация проекта и QA-ограничения в docs/.
 
-## Каталоги
-- `docs/consolidated_docx/` — консолидированная документация.
-- `archive/` — предыдущие версии UI и Room черновики.
-- `archive/reward_engine_specs/` — исходные Reward Engine спецификации.
+## Отдельные материалы
+- docs/consolidated_docx/ — консолидированные спецификации продукта, функций, архитектуры, UI/UX, статуса и решений.
+- archive/ — предыдущие UI/Room пакеты.
+- archive/reward_engine_specs/ — исходные спецификации Reward Engine.
 
-## Рекомендуемый следующий шаг
-Аудит Room schema/Entity/DAO, исправление ошибок, schema export + migration tests, затем интеграция Room-backed repositories.
+## Важные ограничения
+- Активная Room схема MVP включает 7 Entity.
+- Черновик Room на 64 Entity/DAO не интегрирован: он требует сверки package names, полноты таблиц, регистрации Entity и SQL constraints.
+- Backend, sync, полный Quest/Family Contribution Engine и расширенные RPG-системы отложены.
+- Gradle build, tests и APK не подтверждены.
+
+## Следующий шаг
+Открыть проект в Android Studio, выполнить Gradle Sync, затем unit/instrumentation tests и assembleDebug. После этого устранить обнаруженные compile/runtime дефекты и обновить QA status.

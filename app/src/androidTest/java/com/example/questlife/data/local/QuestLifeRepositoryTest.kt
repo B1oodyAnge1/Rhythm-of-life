@@ -151,6 +151,71 @@ class QuestLifeRepositoryTest {
 
 
 
+
+    @Test fun unsupportedQuestStateIsRejectedWithoutLedgerChanges() = runBlocking {
+        repository.initialize()
+        db.quests().insert(
+            QuestEntity(
+                id = "expired-quest",
+                title = "Истёкший квест",
+                rewardXpUnits = 1_000L,
+                status = "EXPIRED",
+                createdAt = System.currentTimeMillis(),
+                completedAt = null
+            )
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repository.completeQuest("expired-quest", true) }
+        }
+        assertEquals("EXPIRED", db.quests().find("expired-quest")?.status)
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
+    @Test fun rewardFailureRollsBackQuestCompletionState() = runBlocking {
+        repository.initialize()
+        db.quests().insert(
+            QuestEntity(
+                id = "invalid-reward-quest",
+                title = "Некорректная награда",
+                rewardXpUnits = -1L,
+                status = "ACTIVE",
+                createdAt = System.currentTimeMillis(),
+                completedAt = null
+            )
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.completeQuest("invalid-reward-quest", true) }
+        }
+        assertEquals("ACTIVE", db.quests().find("invalid-reward-quest")?.status)
+        assertEquals(null, db.quests().find("invalid-reward-quest")?.completedAt)
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
+    @Test fun habitSnapshotMismatchDoesNotPersistProgressOrReward() = runBlocking {
+        repository.initialize()
+        repository.addHabit("Снимок цели", "COUNT", 10, "раз")
+        val habit = db.habits().observeAll().first().single()
+        val useCase = com.example.questlife.domain.habit.RecordHabitProgressUseCase(
+            RoomHabitProgressGateway(db, "local-user")
+        )
+        val command = com.example.questlife.domain.habit.HabitProgressCommand(
+            habitId = habit.id,
+            periodId = LocalDate.now().toString(),
+            localDate = LocalDate.now(),
+            actualValue = 5,
+            targetValue = 20,
+            fullPeriodRewardUnits = habit.fullPeriodRewardUnits
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { useCase(command) }
+        }
+        assertEquals(null, db.habits().progress(habit.id, command.localDate.toString()))
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
     @Test fun rewardKeysDoNotCollideWhenSourcePartsContainSeparators() = runBlocking {
         repository.initialize()
         val rewards = RoomXpRewardGateway(db, "local-user")

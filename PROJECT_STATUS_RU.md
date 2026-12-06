@@ -1,34 +1,36 @@
 # QuestLife — статус MVP 0.3.2
 
-**Статус:** Task + Reward, базовый Quest completion и Habit progress vertical slice реализованы в исходниках. Компиляция, тесты и runtime QA не подтверждены.
+**Статус:** основные Task + Reward, базовый Quest completion и Habit progress vertical slices реализованы. По аудиту этапа 4 исправлены известные дефекты текущей реализации. Полное закрытие этапа 4 и прохождение QA пока не подтверждены.
 
-## Этапы разработки
+## Этапы
 - Этап 1: Gradle Wrapper и конфигурация сборки восстановлены.
-- Этап 2: инвентаризация функциональности — выполнена; [отчёт](docs/FUNCTIONAL_INVENTORY_RU.md).
-- Этап 3: архитектурные контракты, бизнес-процессы, зависимости и план миграции — подготовлены.
-- Этап 4: Task + Reward, Quest completion и Habit progress vertical slice реализованы; [журнал](docs/STAGE_4_PROGRESS_RU.md). Полные Habit schedule/period, Quest Offer/Instance, Family/Contribution, RPG и Presentation переносы ещё впереди.
+- Этап 2: функциональная инвентаризация выполнена.
+- Этап 3: архитектурные контракты, бизнес-процессы и план миграции подготовлены; OPEN-вопросы остаются открытыми.
+- Этап 4: Task/Reward, базовый Quest completion, Habit progress; исправления аудита описаны в docs/STAGE_4_PROGRESS_RU.md.
 
-## Реализовано
-- Задачи: создание, приоритет, выполнение и отмена выполнения.
-- Task completion проходит через Domain use case и Room gateway.
-- Пользовательские квесты MVP: создание, фиксированная награда, завершение и отзыв.
-- Quest completion проходит через Domain use case и Room gateway.
-- Привычки: Binary / Numeric / Duration / Count, дневная цель, частичный прогресс и история периодов.
-- Запись Habit progress проходит через Domain use case и Room gateway.
-- XP reward для привычки пропорционален прогрессу; прогресс выше цели сохраняется, но XP ограничен полной наградой.
-- Task/Quest/Habit и XP ledger reconciliation атомарны в Room transaction.
-- Reward ledger append-only; отзыв награды создаёт компенсационную запись.
-- RPG MVP: общий XP персонажа, уровень и прогресс до следующего уровня.
-- Семейные цели MVP: локальный вклад и отдельное подтверждение.
+## Исправлено в аудите этапа 4
+- Неизвестные Task states больше не перезаписываются как OPEN/COMPLETED.
+- Idempotency key Reward защищён от коллизий между составными source identifiers.
+- JSON calculation snapshot корректно экранирует строки.
+- Reward delta использует checked arithmetic.
+- Family Goal increment защищён от переполнения Int.
 
-## Ограничения
-- Room v1 не менялась на этапе 4.
-- Текущий Habit period key остаётся daily MVP key. Универсальная модель OPEN-301 не утверждена.
-- Полные расписания, streak, skip credits и Habit statistics не реализованы.
-- Полная QuestOffer/QuestInstance, Achievement, Family Quest и Contribution Engine не реализованы.
-- Нет Coins, долгов, магазина, атрибутов, навыков и косметики.
-- Backend, синхронизация, уведомления, backup/restore и экспорт данных не реализованы.
-- Компиляция, unit/instrumentation tests и APK должны быть проверены локально; добавленные тесты не означают, что они уже пройдены.
-- GitHub Actions не используются для проверки проекта.
+## Реализовано в текущем MVP
+- Создание/выполнение/отмена задач.
+- Пользовательские квесты ACTIVE/COMPLETED.
+- Привычки Binary/Numeric/Duration/Count с дневным частичным прогрессом.
+- XP ledger append-only с компенсациями.
+- Family Goal MVP с отдельным подтверждением.
+- Общий XP/level projection.
 
-См. [QA status](docs/QA_STATUS_RU.md).
+## Не реализовано / заблокировано решениями
+- Универсальные Habit schedules/periods, streak, skip credits и statistics — OPEN-301.
+- Полная QuestOffer/QuestInstance и миграция legacy quests — OPEN-307.
+- Полный Family Contribution Engine — OPEN-303/304.
+- Achievements — OPEN-305.
+- Coins/debt/shop — OPEN-306.
+- Полная RPG projection/use case, ViewModel/UiState и единые UI event boundaries.
+- Backend, sync, notifications, backup/restore.
+- Локальная компиляция, unit/instrumentation tests и APK build не подтверждены.
+
+Room schema v1 сохранена без изменений. GitHub Actions для QA не используются. См. docs/QA_STATUS_RU.md.

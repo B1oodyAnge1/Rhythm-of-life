@@ -2,6 +2,7 @@ package com.example.questlife.data.local
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -146,6 +147,78 @@ class QuestLifeRepositoryTest {
             runBlocking { repository.setHabitProgress("missing-habit", LocalDate.now(), 1) }
         }
         assertEquals(0, db.queryLedgerCountForTest())
+    }
+
+
+
+    @Test fun rewardKeysDoNotCollideWhenSourcePartsContainSeparators() = runBlocking {
+        repository.initialize()
+        val rewards = RoomXpRewardGateway(db, "local-user")
+
+        db.withTransaction {
+            rewards.reconcile(sourceType = "A:B", sourceId = "C", targetUnits = 1L)
+        }
+        db.withTransaction {
+            rewards.reconcile(sourceType = "A", sourceId = "B:C", targetUnits = 1L)
+        }
+
+        val entries = db.xpLedger().entriesForUser("local-user")
+        assertEquals(2, entries.size)
+        assertEquals(2L, db.xpLedger().total("local-user"))
+        assertEquals(2, entries.map { it.idempotencyKey }.distinct().size)
+    }
+
+    @Test fun rewardSnapshotEscapesJsonStringValues() = runBlocking {
+        repository.initialize()
+        val sourceId = "source\"\\\nvalue"
+        val rewards = RoomXpRewardGateway(db, "local-user")
+
+        db.withTransaction {
+            rewards.reconcile(sourceType = "TEST", sourceId = sourceId, targetUnits = 10L)
+        }
+
+        val entry = db.xpLedger().entriesForUser("local-user").single()
+        val snapshot = org.json.JSONObject(entry.calculationSnapshot)
+        assertEquals(sourceId, snapshot.getString("sourceId"))
+    }
+
+    @Test fun unsupportedTaskStateIsRejectedWithoutChangingTaskOrLedger() = runBlocking {
+        repository.initialize()
+        db.tasks().insert(
+            TaskEntity(
+                id = "archived-task",
+                title = "Архивная задача",
+                dueDate = null,
+                priority = "LOW",
+                status = "ARCHIVED",
+                createdAt = System.currentTimeMillis(),
+                completedAt = null
+            )
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repository.setTaskCompleted("archived-task", true) }
+        }
+        assertEquals("ARCHIVED", db.tasks().find("archived-task")?.status)
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
+    @Test fun familyGoalAtIntegerLimitDoesNotOverflowOnIncrement() = runBlocking {
+        val goal = FamilyGoalEntity(
+            id = "max-goal",
+            title = "Граничное значение",
+            targetValue = Int.MAX_VALUE,
+            currentValue = Int.MAX_VALUE,
+            status = "PENDING_CONFIRMATION",
+            createdAt = System.currentTimeMillis()
+        )
+        db.familyGoals().insert(goal)
+
+        repository.incrementFamilyGoal(goal.id)
+
+        val updated = db.familyGoals().find(goal.id)
+        assertEquals(Int.MAX_VALUE, updated?.currentValue)
+        assertEquals("PENDING_CONFIRMATION", updated?.status)
     }
 
     @Test fun familyGoalRequiresSeparateConfirmation() = runBlocking {

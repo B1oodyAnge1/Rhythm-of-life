@@ -82,4 +82,6 @@ interface XpLedgerDao {
     suspend fun netForSource(userId: String, sourceType: String, sourceId: String): Long
     @Query("SELECT COUNT(*) FROM xp_ledger WHERE userId = :userId AND sourceType = :sourceType AND sourceId = :sourceId")
     suspend fun countForSource(userId: String, sourceType: String, sourceId: String): Int
+    @Query("SELECT * FROM xp_ledger WHERE userId = :userId ORDER BY occurredAt, id")
+    suspend fun entriesForUser(userId: String): List<XpLedgerEntity>
 }

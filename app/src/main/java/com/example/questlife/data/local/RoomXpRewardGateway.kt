@@ -13,7 +13,8 @@ internal class RoomXpRewardGateway(
     private val userId: String
 ) {
     suspend fun reconcile(sourceType: String, sourceId: String, targetUnits: Long) {
-        require(sourceType.isNotBlank() && sourceId.isNotBlank())
+        require(sourceType.isNotBlank()) { "Reward source type must not be blank" }
+        require(sourceId.isNotBlank()) { "Reward source id must not be blank" }
         require(targetUnits >= 0L) { "Reward target cannot be negative" }
 
         val ledger = db.xpLedger()
@@ -21,10 +22,16 @@ internal class RoomXpRewardGateway(
         val delta = Math.subtractExact(targetUnits, currentNet)
         if (delta == 0L) return
 
-        // The transaction serializes this read/append sequence. Entry count makes
-        // each later correction distinct while a committed retry becomes a no-op.
+        // The transaction serializes this read/append sequence. The revision
+        // and length-prefixed tuple make retries deterministic and collision-safe.
         val revision = ledger.countForSource(userId, sourceType, sourceId)
-        val idempotencyKey = "$userId:$sourceType:$sourceId:$revision:$targetUnits"
+        val idempotencyKey = buildIdempotencyKey(
+            userId = userId,
+            sourceType = sourceType,
+            sourceId = sourceId,
+            revision = revision,
+            targetUnits = targetUnits
+        )
 
         ledger.append(
             XpLedgerEntity(
@@ -36,9 +43,72 @@ internal class RoomXpRewardGateway(
                 transactionType = if (delta > 0L) "CREDIT" else "COMPENSATION",
                 idempotencyKey = idempotencyKey,
                 policyVersion = com.example.questlife.domain.MvpRewardPolicy.VERSION,
-                calculationSnapshot = """{"sourceType":"$sourceType","sourceId":"$sourceId","targetUnits":$targetUnits,"previousNetUnits":$currentNet,"deltaUnits":$delta}""",
+                calculationSnapshot = buildCalculationSnapshot(
+                    sourceType = sourceType,
+                    sourceId = sourceId,
+                    targetUnits = targetUnits,
+                    previousNetUnits = currentNet,
+                    deltaUnits = delta
+                ),
                 occurredAt = System.currentTimeMillis()
             )
         )
+    }
+
+    private fun buildIdempotencyKey(
+        userId: String,
+        sourceType: String,
+        sourceId: String,
+        revision: Int,
+        targetUnits: Long
+    ): String = buildString {
+        appendPart(userId)
+        appendPart(sourceType)
+        appendPart(sourceId)
+        append(revision).append(':')
+        append(targetUnits)
+    }
+
+    private fun StringBuilder.appendPart(value: String) {
+        append(value.length).append(':').append(value).append(':')
+    }
+
+    private fun buildCalculationSnapshot(
+        sourceType: String,
+        sourceId: String,
+        targetUnits: Long,
+        previousNetUnits: Long,
+        deltaUnits: Long
+    ): String = buildString {
+        append("{\"sourceType\":")
+        appendJsonString(sourceType)
+        append(",\"sourceId\":")
+        appendJsonString(sourceId)
+        append(",\"targetUnits\":").append(targetUnits)
+        append(",\"previousNetUnits\":").append(previousNetUnits)
+        append(",\"deltaUnits\":").append(deltaUnits)
+        append('}')
+    }
+
+    private fun StringBuilder.appendJsonString(value: String) {
+        append('"')
+        value.forEach { char ->
+            when (char) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (char.code < 0x20) {
+                    append("\\u")
+                    append(char.code.toString(16).padStart(4, '0'))
+                } else {
+                    append(char)
+                }
+            }
+        }
+        append('"')
     }
 }

@@ -19,7 +19,11 @@ internal class RoomTaskCompletionGateway(
             val task = db.tasks().find(taskId)
                 ?: throw NoSuchElementException("Task not found: $taskId")
 
-            val targetStatus = if (completed) "COMPLETED" else "OPEN"
+            check(task.status == OPEN || task.status == COMPLETED) {
+                "Unsupported task state: ${task.status}"
+            }
+
+            val targetStatus = if (completed) COMPLETED else OPEN
             val completedAt = if (completed) {
                 task.completedAt ?: System.currentTimeMillis()
             } else {
@@ -32,10 +36,16 @@ internal class RoomTaskCompletionGateway(
             }
 
             rewards.reconcile(
-                sourceType = "TASK",
+                sourceType = SOURCE_TYPE,
                 sourceId = taskId,
                 targetUnits = if (completed) MvpRewardPolicy.TASK_XP_UNITS else 0L
             )
         }
+    }
+
+    private companion object {
+        const val OPEN = "OPEN"
+        const val COMPLETED = "COMPLETED"
+        const val SOURCE_TYPE = "TASK"
     }
 }

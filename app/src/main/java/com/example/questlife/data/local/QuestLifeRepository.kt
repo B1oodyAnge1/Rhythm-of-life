@@ -108,8 +108,13 @@ class QuestLifeRepository(
     suspend fun incrementFamilyGoal(id: String) {
         db.withTransaction {
             val goal = db.familyGoals().find(id) ?: return@withTransaction
-            val next = (goal.currentValue + 1).coerceAtMost(goal.targetValue)
-            db.familyGoals().updateProgress(id, next, if (next >= goal.targetValue) "PENDING_CONFIRMATION" else "ACTIVE")
+            val next = if (goal.currentValue >= goal.targetValue) {
+                goal.targetValue
+            } else {
+                goal.currentValue + 1
+            }
+            val nextStatus = if (next >= goal.targetValue) "PENDING_CONFIRMATION" else "ACTIVE"
+            db.familyGoals().updateProgress(id, next, nextStatus)
         }
     }
 

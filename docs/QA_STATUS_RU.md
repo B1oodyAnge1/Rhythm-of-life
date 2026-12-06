@@ -1,28 +1,32 @@
 # QA status — QuestLife MVP 0.3.2
 
-## Source-level changes
-- Room v1 remains unchanged; no new Entity, column, index or migration was introduced.
-- Task, Quest and Habit progress operations pass through Domain use cases and Room adapters.
-- Task/Quest/Habit source state and their XP ledger adjustments commit or roll back in one Room transaction.
-- Missing Task/Quest/Habit ids are reported rather than silently ignored.
-- Repeated completion/progress commands reconcile to a target reward instead of adding duplicate XP.
-- Negative Habit progress is rejected before persistence.
-- Habit progress is preserved above 100%; only its XP target is capped at the full-period reward.
-- Habit progress reduction lowers the target reward and appends compensation through the shared reward gateway.
-- The current daily MVP key remains compatible with existing habit_progress rows. The key is explicitly not the final universal period model.
-- Unit and instrumentation tests cover the added Domain and persistence paths.
+## Исправления по аудиту этапа 4
+- Task gateway отклоняет неизвестные состояния вместо неявного сброса в OPEN/COMPLETED.
+- Reward idempotency key использует length-prefixed поля, исключая коллизии из-за разделителей в sourceType/sourceId.
+- Reward calculation snapshot корректно экранирует JSON strings.
+- Reward delta рассчитывается через checked arithmetic.
+- Family Goal increment не переполняет Int при достижении Int.MAX_VALUE.
+- Добавлены instrumentation tests на перечисленные регрессии, сохранены тесты Task/Quest/Habit и компенсаций.
 
-## Not verified
-No successful local Gradle Sync, Kotlin compilation, unit tests, instrumentation tests or APK build has yet been confirmed. Added tests are not evidence of passing tests.
+## Source-level status
+- Task, Quest и Habit progress операции проходят через Domain use cases и Room adapters.
+- Source state и соответствующие XP ledger adjustments выполняются в одной Room transaction.
+- Повторные команды согласуют ledger к target reward вместо повторного начисления.
+- Ledger append-only; корректировки записываются отдельными compensation entries.
+- Habit daily MVP сохраняет прогресс выше 100%, ограничивая только XP.
+- Room v1 не менялась; миграции не добавлялись.
 
-## Local release gate (GitHub Actions are not used)
-1. Use JDK 17 and checked-in Gradle Wrapper 8.13.
-2. Run `./gradlew --no-daemon :app:testDebugUnitTest`.
-3. Run `./gradlew --no-daemon :app:connectedDebugAndroidTest` on an API 26+ emulator/device.
-4. Run `./gradlew --no-daemon :app:assembleDebug`.
-5. Verify task/quest/habit create, progress, complete, reopen and correction; verify XP total and ledger history.
-6. Verify data persists after force-stop/restart.
-7. Perform a clean-checkout build.
+## Не подтверждено
+Не было подтверждено успешное выполнение Gradle Sync, Kotlin compilation, unit tests, instrumentation tests или APK build. Добавление тестов не означает их прохождение.
 
-## Build versions
-The version catalog contains AGP 8.11.0, Kotlin 2.3.10, Compose compiler plugin 2.3.10, KSP 2.3.11 and Room 2.8.5. The checked-in wrapper distribution is Gradle 8.13.
+## Локальный release gate (GitHub Actions не используются)
+1. JDK 17, Gradle Wrapper 8.13.
+2. ./gradlew --no-daemon :app:testDebugUnitTest
+3. ./gradlew --no-daemon :app:connectedDebugAndroidTest на API 26+ emulator/device.
+4. ./gradlew --no-daemon :app:assembleDebug
+5. Проверить Task/Quest/Habit create, progress, complete, reopen и compensation; сверить XP total с ledger.
+6. Проверить сохранение данных после force-stop/restart.
+7. Проверить clean-checkout build.
+
+## Версии
+AGP 8.11.0, Kotlin 2.3.10, Compose compiler plugin 2.3.10, KSP 2.3.11, Room 2.8.5, Gradle Wrapper 8.13. App version: 0.3.2-mvp (versionCode 5).

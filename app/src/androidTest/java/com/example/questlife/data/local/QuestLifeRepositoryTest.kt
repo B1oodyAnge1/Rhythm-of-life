@@ -117,6 +117,19 @@ class QuestLifeRepositoryTest {
     }
 
 
+    @Test fun negativeHabitProgressIsRejectedBeforePersistence() = runBlocking {
+        repository.initialize()
+        repository.addHabit("Отрицательный прогресс", "COUNT", 10, "раз")
+        val habit = db.habits().observeAll().first().single()
+        val date = LocalDate.now()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setHabitProgress(habit.id, date, -1) }
+        }
+        assertEquals(null, db.habits().progress(habit.id, date.toString()))
+        assertEquals(0, db.queryLedgerCountForTest())
+    }
+
     @Test fun missingHabitIsNotSilentlyIgnored() = runBlocking {
         repository.initialize()
         assertThrows(NoSuchElementException::class.java) {

@@ -73,7 +73,7 @@ class QuestLifeRepository(
                 // OPEN-301 must be resolved before this becomes a universal period model.
                 periodId = date.toString(),
                 localDate = date,
-                actualValue = value.coerceAtLeast(0),
+                actualValue = value,
                 targetValue = habit.targetValue,
                 fullPeriodRewardUnits = habit.fullPeriodRewardUnits
             )

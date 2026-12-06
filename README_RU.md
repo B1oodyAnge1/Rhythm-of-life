@@ -26,6 +26,10 @@ gradle wrapper --gradle-version 9.0.0 --distribution-type bin
 
 Комбинация Gradle 9.0.0 + AGP 8.11.0 требует проверки Gradle Sync в целевой Android Studio. При ошибке совместимости AGP 8.11.0 документирован с Gradle 8.13.
 
+## Документы аудита
+
+- [Инвентаризация функциональности — этап 2](docs/FUNCTIONAL_INVENTORY_RU.md)
+
 ## Реализовано
 
 - Нижняя навигация: Сегодня / Задачи / Привычки / RPG / Семья.

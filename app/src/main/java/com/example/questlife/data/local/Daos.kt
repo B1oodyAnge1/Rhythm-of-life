@@ -53,7 +53,7 @@ interface QuestDao {
     @Query("SELECT * FROM quests WHERE id = :id LIMIT 1")
     suspend fun find(id: String): QuestEntity?
     @Query("UPDATE quests SET status = :status, completedAt = :completedAt WHERE id = :id")
-    suspend fun setStatus(id: String, status: String, completedAt: Long?)
+    suspend fun setStatus(id: String, status: String, completedAt: Long?): Int
 }
 
 @Dao

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Today
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class Destination(val title: String) {
-    TODAY("Сегодня"), TASKS("Задачи"), HABITS("Привычки"), RPG("RPG"), FAMILY("Семья")
+    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"), RPG("RPG"), FAMILY("Семья")
 }
 
 private val Accent = Color(0xFF287D76)
@@ -70,7 +71,11 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
     val quests by repository.quests.collectAsState(initial = emptyList())
     val goals by repository.familyGoals.collectAsState(initial = emptyList())
     val totalXp by repository.totalXp.collectAsState(initial = 0L)
-    val today = remember { LocalDate.now() }
+    val today = LocalDate.now()
+    var calendarDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val calendarDate = LocalDate.parse(calendarDateText)
+    val calendarProgressRows by repository.habitProgress(calendarDate).collectAsState(initial = emptyList())
+    val calendarProgress = remember(calendarProgressRows) { calendarProgressRows.associateBy { it.habitId } }
     val progressRows by repository.habitProgress(today).collectAsState(initial = emptyList())
     val history by repository.habitHistory.collectAsState(initial = emptyList())
     val progress = remember(progressRows) { progressRows.associateBy { it.habitId } }
@@ -119,6 +124,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.entries.forEach { destination ->
                     val icon = when (destination) {
                         Destination.TODAY -> Icons.Filled.Today
+                        Destination.CALENDAR -> Icons.Filled.DateRange
                         Destination.TASKS -> Icons.Filled.EventNote
                         Destination.HABITS -> Icons.Filled.CheckCircle
                         Destination.RPG -> Icons.Filled.EmojiEvents
@@ -134,11 +140,12 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = {
+            if (selected != Destination.CALENDAR) FloatingActionButton(onClick = {
                 name = ""; target = "1"; reward = "20"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
                     Destination.TODAY, Destination.TASKS -> { isHabit = false; showAdd = true }
+                    Destination.CALENDAR -> Unit
                     Destination.HABITS -> { isHabit = true; showAdd = true }
                     Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
@@ -161,6 +168,16 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Modifier.padding(padding), tasks, habits, progress, quests, level,
                     onTask = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
                     onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } }
+                )
+                Destination.CALENDAR -> CalendarScreen(
+                    modifier = Modifier.padding(padding),
+                    tasks = tasks,
+                    habits = habits,
+                    habitProgress = calendarProgress,
+                    selectedDate = calendarDate,
+                    onDateSelected = { calendarDateText = it.toString() },
+                    onTaskCompleted = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
+                    onAddTask = { title, date -> runAction { repository.addTask(title, date, "NONE") } }
                 )
                 Destination.TASKS -> TaskScreen(Modifier.padding(padding), tasks) { id, done ->
                     runAction { repository.setTaskCompleted(id, done) }

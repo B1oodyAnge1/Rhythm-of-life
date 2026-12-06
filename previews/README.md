@@ -1,3 +1,3 @@
 # UI preview
 
-04_navigation_variant2.png — visual reference for the implemented minimalist bottom navigation (variant 2). This is a design preview, not a screenshot captured from a running APK.
+The source package referenced a raster preview for the minimalist bottom navigation. The empty placeholder was removed rather than kept as a broken image. The implemented navigation is described in UI_NAVIGATION_CHANGELOG.md.

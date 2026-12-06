@@ -18,19 +18,15 @@
 - Room 2.8.5
 - JDK 17
 
-Если Gradle Wrapper не запускается, установите Gradle 9.0.0 и выполните в PowerShell:
-```powershell
-gradle wrapper --gradle-version 9.0.0 --distribution-type bin
-.\gradlew.bat --version
-```
-
-Комбинация Gradle 9.0.0 + AGP 8.11.0 требует проверки Gradle Sync в целевой Android Studio. При ошибке совместимости AGP 8.11.0 документирован с Gradle 8.13.
-
-## Документы аудита
+## Документы разработки
 
 - [Инвентаризация функциональности — этап 2](docs/FUNCTIONAL_INVENTORY_RU.md)
+- [Архитектурные контракты — этап 3](docs/ARCHITECTURE_CONTRACTS_RU.md)
+- [Контракты бизнес-процессов — этап 3](docs/BUSINESS_PROCESS_CONTRACTS_RU.md)
+- [План миграции данных — этап 3](docs/DATA_MIGRATION_PLAN_RU.md)
+- [Реестр решений и открытых вопросов — этап 3](docs/STAGE_3_DECISIONS_RU.md)
 
-## Реализовано
+## Реализовано в текущем MVP
 
 - Нижняя навигация: Сегодня / Задачи / Привычки / RPG / Семья.
 - Создание и выполнение задач с приоритетами.
@@ -65,6 +61,6 @@ gradle wrapper --gradle-version 9.0.0 --distribution-type bin
 
 - app/src — приложение, Room, доменная логика и UI.
 - app/schemas — схема Room.
-- docs — навигация, UI-контракты, QA и аудит.
+- docs — архитектура, бизнес-процессы, UI, QA и аудит.
 - docs/consolidated_docx — консолидированные спецификации.
 - archive — предыдущие UI/Room пакеты и спецификации Reward Engine.

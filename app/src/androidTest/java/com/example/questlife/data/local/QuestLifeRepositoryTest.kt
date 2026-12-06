@@ -77,6 +77,15 @@ class QuestLifeRepositoryTest {
         repository.setHabitProgress(habit.id, LocalDate.now(), 10)
         assertEquals(1_000L, db.xpLedger().total("local-user"))
         assertEquals(2, db.queryLedgerCountForTest())
+
+        repository.setHabitProgress(habit.id, LocalDate.now(), 15)
+        assertEquals(15, db.habits().progress(habit.id, LocalDate.now().toString())?.actualValue)
+        assertEquals(1_000L, db.xpLedger().total("local-user"))
+        assertEquals(2, db.queryLedgerCountForTest())
+
+        repository.setHabitProgress(habit.id, LocalDate.now(), 5)
+        assertEquals(500L, db.xpLedger().total("local-user"))
+        assertEquals(3, db.queryLedgerCountForTest())
     }
 
     @Test fun questRewardIsGrantedOnceAndCanBeReversed() = runBlocking {

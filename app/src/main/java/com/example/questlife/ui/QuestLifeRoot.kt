@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FamilyRestroom
@@ -510,7 +511,7 @@ private fun HabitItem(
                     )
                 }
                 if (habit.inputType == "BINARY") {
-                    Surface(modifier = Modifier.size(42.dp).clickable(enabled = !complete) {
+                    Surface(modifier = Modifier.size(42.dp).clickable {
                         onChange(if (complete) 0 else target)
                     }, color = if (complete) HabitGreen else HabitMintSurface, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {

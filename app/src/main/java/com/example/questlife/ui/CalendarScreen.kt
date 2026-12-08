@@ -372,6 +372,7 @@ private fun TickTickCalendarGrid(
 
 @Composable
 private fun TickTickTaskRow(task: TaskEntity, onCompleted: (String, Boolean) -> Unit, onDeleted: (String) -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
     val completed = task.status == "COMPLETED"
     val accent = taskColor(task.priority)
     Card(
@@ -388,11 +389,18 @@ private fun TickTickTaskRow(task: TaskEntity, onCompleted: (String, Boolean) -> 
                     color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                 Text(priorityLabel(task.priority), style = MaterialTheme.typography.labelSmall, color = accent)
             }
-            IconButton(onClick = { onDeleted(task.id) }) {
+            IconButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Default.Delete, contentDescription = "Удалить задачу", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Удалить задачу?") },
+        text = { Text(task.title) },
+        confirmButton = { TextButton(onClick = { onDeleted(task.id); confirmDelete = false }) { Text("Удалить") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
+    )
 }
 
 @Composable

@@ -154,7 +154,10 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                         else -> Icons.Filled.MoreHoriz
                     }
                     NavigationBarItem(
-                        selected = selected == destination,
+                        selected = selected == destination || (
+                            destination == Destination.MORE &&
+                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.SETTINGS)
+                        ),
                         onClick = { selected = destination },
                         icon = { Icon(icon, contentDescription = destination.title) },
                         label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },

@@ -1,6 +1,7 @@
 package com.example.questlife.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -41,6 +44,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import com.example.questlife.data.local.HabitEntity
 import com.example.questlife.data.local.HabitProgressEntity
@@ -63,8 +68,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class Destination(val title: String) {
-    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"), RPG("RPG"), FAMILY("Семья"), SETTINGS("Настройки")
+    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
+    RPG("RPG"), FAMILY("Семья"), SETTINGS("Настройки"), MORE("Ещё")
 }
+
+private val primaryDestinations = listOf(
+    Destination.TODAY, Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
+)
 
 private val Accent = Color(0xFF287D76)
 
@@ -130,28 +140,37 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { TopAppBar(title = { Text(selected.title) }) },
         bottomBar = {
-            NavigationBar {
-                Destination.entries.forEach { destination ->
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
+            ) {
+                primaryDestinations.forEach { destination ->
                     val icon = when (destination) {
                         Destination.TODAY -> Icons.Filled.Today
                         Destination.CALENDAR -> Icons.Filled.DateRange
                         Destination.TASKS -> Icons.Filled.EventNote
                         Destination.HABITS -> Icons.Filled.CheckCircle
-                        Destination.RPG -> Icons.Filled.EmojiEvents
-                        Destination.FAMILY -> Icons.Filled.FamilyRestroom
-                        Destination.SETTINGS -> Icons.Filled.Settings
+                        Destination.MORE -> Icons.Filled.MoreHoriz
+                        else -> Icons.Filled.MoreHoriz
                     }
                     NavigationBarItem(
                         selected = selected == destination,
                         onClick = { selected = destination },
                         icon = { Icon(icon, contentDescription = destination.title) },
-                        label = { Text(destination.title) }
+                        label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Accent,
+                            selectedTextColor = Accent,
+                            indicatorColor = Accent.copy(alpha = 0.12f),
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     )
                 }
             }
         },
         floatingActionButton = {
-            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS) FloatingActionButton(onClick = {
+            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE) FloatingActionButton(onClick = {
                 name = ""; target = "1"; reward = "20"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
@@ -160,6 +179,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Destination.HABITS -> { isHabit = true; showAdd = true }
                     Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
+                    Destination.SETTINGS, Destination.MORE -> Unit
                 }
             }, containerColor = Accent, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")
@@ -212,6 +232,11 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                         showHabitsOnPastDays = enabled
                         preferences.edit().putBoolean("show_habits_on_past_days", enabled).apply()
                     }
+                )
+                Destination.MORE -> MoreScreen(
+                    onRpg = { selected = Destination.RPG },
+                    onFamily = { selected = Destination.FAMILY },
+                    onSettings = { selected = Destination.SETTINGS }
                 )
             }
         }
@@ -417,6 +442,83 @@ private fun HabitItem(habit: HabitEntity, progress: HabitProgressEntity?, onChan
         confirmButton = { TextButton(onClick = { onDelete(habit.id); confirmDelete = false }) { Text("Удалить") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
     )
+}
+
+@Composable
+private fun MoreScreen(
+    onRpg: () -> Unit,
+    onFamily: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text("Дополнительные разделы", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Игровой прогресс, семейные цели и параметры приложения",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp
+        ) {
+            Column {
+                MoreRow(
+                    title = "RPG",
+                    subtitle = "Уровень, опыт и активные квесты",
+                    icon = Icons.Filled.EmojiEvents,
+                    onClick = onRpg
+                )
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                MoreRow(
+                    title = "Семья",
+                    subtitle = "Общие цели и вклад участников",
+                    icon = Icons.Filled.FamilyRestroom,
+                    onClick = onFamily
+                )
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                MoreRow(
+                    title = "Настройки",
+                    subtitle = "Поведение календаря и приложения",
+                    icon = Icons.Filled.Settings,
+                    onClick = onSettings
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = Accent)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            Icons.Filled.ChevronRight,
+            contentDescription = "Открыть $title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable

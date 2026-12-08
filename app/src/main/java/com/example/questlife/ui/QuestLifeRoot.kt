@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -29,6 +31,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,7 +63,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class Destination(val title: String) {
-    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"), RPG("RPG"), FAMILY("Семья")
+    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"), RPG("RPG"), FAMILY("Семья"), SETTINGS("Настройки")
 }
 
 private val Accent = Color(0xFF287D76)
@@ -66,6 +71,11 @@ private val Accent = Color(0xFF287D76)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuestLifeRoot(repository: QuestLifeRepository) {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("questlife_settings", 0) }
+    var showHabitsOnPastDays by rememberSaveable {
+        mutableStateOf(preferences.getBoolean("show_habits_on_past_days", true))
+    }
     val tasks by repository.tasks.collectAsState(initial = emptyList())
     val habits by repository.habits.collectAsState(initial = emptyList())
     val quests by repository.quests.collectAsState(initial = emptyList())
@@ -129,6 +139,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                         Destination.HABITS -> Icons.Filled.CheckCircle
                         Destination.RPG -> Icons.Filled.EmojiEvents
                         Destination.FAMILY -> Icons.Filled.FamilyRestroom
+                        Destination.SETTINGS -> Icons.Filled.Settings
                     }
                     NavigationBarItem(
                         selected = selected == destination,
@@ -140,7 +151,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
             }
         },
         floatingActionButton = {
-            if (selected != Destination.CALENDAR) FloatingActionButton(onClick = {
+            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS) FloatingActionButton(onClick = {
                 name = ""; target = "1"; reward = "20"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
@@ -167,7 +178,9 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.TODAY -> TodayScreen(
                     Modifier.padding(padding), tasks, habits, progress, quests, level,
                     onTask = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
-                    onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } }
+                    onTaskDeleted = { id -> runAction { repository.deleteTask(id) } },
+                    onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } },
+                    onHabitDeleted = { id -> runAction { repository.deleteHabit(id) } }
                 )
                 Destination.CALENDAR -> CalendarScreen(
                     modifier = Modifier.padding(padding),
@@ -177,20 +190,29 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     selectedDate = calendarDate,
                     onDateSelected = { calendarDateText = it.toString() },
                     onTaskCompleted = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
+                    onTaskDeleted = { id -> runAction { repository.deleteTask(id) } },
+                    showHabitsOnPastDays = showHabitsOnPastDays,
                     onAddTask = { title, date -> runAction { repository.addTask(title, date, "NONE") } }
                 )
-                Destination.TASKS -> TaskScreen(Modifier.padding(padding), tasks) { id, done ->
-                    runAction { repository.setTaskCompleted(id, done) }
-                }
-                Destination.HABITS -> HabitScreen(Modifier.padding(padding), habits, progress, history) { h, value ->
-                    runAction { repository.setHabitProgress(h.id, today, value) }
-                }
+                Destination.TASKS -> TaskScreen(Modifier.padding(padding), tasks,
+                    onTask = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
+                    onDelete = { id -> runAction { repository.deleteTask(id) } })
+                Destination.HABITS -> HabitScreen(Modifier.padding(padding), habits, progress, history,
+                    onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } },
+                    onDelete = { id -> runAction { repository.deleteHabit(id) } })
                 Destination.RPG -> RpgScreen(Modifier.padding(padding), level, totalXp, quests) { id ->
                     runAction { repository.completeQuest(id, true) }
                 }
                 Destination.FAMILY -> FamilyScreen(Modifier.padding(padding), goals,
                     onAdd = { id -> runAction { repository.incrementFamilyGoal(id) } },
                     onConfirm = { id -> runAction { repository.confirmFamilyGoalCompletion(id) } })
+                Destination.SETTINGS -> SettingsScreen(
+                    showHabitsOnPastDays = showHabitsOnPastDays,
+                    onShowHabitsOnPastDaysChange = { enabled ->
+                        showHabitsOnPastDays = enabled
+                        preferences.edit().putBoolean("show_habits_on_past_days", enabled).apply()
+                    }
+                )
             }
         }
     }
@@ -270,34 +292,35 @@ private fun TodayScreen(
     modifier: Modifier, tasks: List<TaskEntity>, habits: List<HabitEntity>,
     progress: Map<String, HabitProgressEntity>, quests: List<com.example.questlife.data.local.QuestEntity>,
     level: com.example.questlife.domain.LevelProgress,
-    onTask: (String, Boolean) -> Unit, onHabit: (HabitEntity, Int) -> Unit
+    onTask: (String, Boolean) -> Unit, onTaskDeleted: (String) -> Unit,
+    onHabit: (HabitEntity, Int) -> Unit, onHabitDeleted: (String) -> Unit
 ) {
     LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("План на день", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 12.dp)) }
         item { Text("Задачи", style = MaterialTheme.typography.titleMedium) }
-        items(tasks.filter { it.status != "COMPLETED" }, key = { it.id }) { TaskItem(it, onTask) }
+        items(tasks.filter { it.status != "COMPLETED" }, key = { it.id }) { TaskItem(it, onTask, onTaskDeleted) }
         item { Text("Привычки", style = MaterialTheme.typography.titleMedium) }
-        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id]) { value -> onHabit(habit, value) } }
+        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id], { value -> onHabit(habit, value) }, onHabitDeleted) }
         item { Text("Активные квесты: ${quests.count { it.status == "ACTIVE" }}") }
         item { Text("Уровень персонажа: ${level.level}") }
     }
 }
 
 @Composable
-private fun TaskScreen(modifier: Modifier, tasks: List<TaskEntity>, onTask: (String, Boolean) -> Unit) {
+private fun TaskScreen(modifier: Modifier, tasks: List<TaskEntity>, onTask: (String, Boolean) -> Unit, onDelete: (String) -> Unit) {
     LazyColumn(modifier.fillMaxSize().padding(18.dp)) {
-        items(tasks, key = { it.id }) { TaskItem(it, onTask) }
+        items(tasks, key = { it.id }) { TaskItem(it, onTask, onDelete) }
     }
 }
 
 @Composable
 private fun HabitScreen(
     modifier: Modifier, habits: List<HabitEntity>, progress: Map<String, HabitProgressEntity>,
-    history: List<HabitProgressEntity>, onHabit: (HabitEntity, Int) -> Unit
+    history: List<HabitProgressEntity>, onHabit: (HabitEntity, Int) -> Unit, onDelete: (String) -> Unit
 ) {
     LazyColumn(modifier.fillMaxSize().padding(18.dp)) {
         item { Text("История записей: ${history.size}", style = MaterialTheme.typography.labelMedium) }
-        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id]) { value -> onHabit(habit, value) } }
+        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id], { value -> onHabit(habit, value) }, onDelete) }
     }
 }
 
@@ -351,20 +374,33 @@ private fun FamilyScreen(
 }
 
 @Composable
-private fun TaskItem(task: TaskEntity, onTask: (String, Boolean) -> Unit) {
+private fun TaskItem(task: TaskEntity, onTask: (String, Boolean) -> Unit, onDelete: (String) -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(task.title, modifier = Modifier.weight(1f))
         Checkbox(checked = task.status == "COMPLETED", onCheckedChange = { onTask(task.id, it) })
+        IconButton(onClick = { confirmDelete = true }) {
+            Icon(Icons.Filled.Delete, contentDescription = "Удалить задачу")
+        }
     }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Удалить задачу?") },
+        text = { Text(task.title) },
+        confirmButton = { TextButton(onClick = { onDelete(task.id); confirmDelete = false }) { Text("Удалить") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
+    )
 }
 
 @Composable
-private fun HabitItem(habit: HabitEntity, progress: HabitProgressEntity?, onChange: (Int) -> Unit) {
+private fun HabitItem(habit: HabitEntity, progress: HabitProgressEntity?, onChange: (Int) -> Unit, onDelete: (String) -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
     val current = progress?.actualValue ?: 0
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(habit.title)
+            Text(habit.title, modifier = Modifier.weight(1f))
             Text("$current/${habit.targetValue} ${habit.unitLabel}")
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Удалить привычку") }
         }
         LinearProgressIndicator(
             progress = { (current.toFloat() / habit.targetValue.coerceAtLeast(1)).coerceIn(0f, 1f) },
@@ -372,6 +408,43 @@ private fun HabitItem(habit: HabitEntity, progress: HabitProgressEntity?, onChan
         )
         TextButton(onClick = { onChange((current + 1).coerceAtMost(habit.targetValue)) }, enabled = current < habit.targetValue) {
             Text(if (current >= habit.targetValue) "Готово" else "+1")
+        }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Удалить привычку?") },
+        text = { Text("История выполнения останется сохранённой.") },
+        confirmButton = { TextButton(onClick = { onDelete(habit.id); confirmDelete = false }) { Text("Удалить") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
+    )
+}
+
+@Composable
+private fun SettingsScreen(
+    showHabitsOnPastDays: Boolean,
+    onShowHabitsOnPastDaysChange: (Boolean) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Календарь", style = MaterialTheme.typography.titleLarge)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Показывать привычки за прошлые дни", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Если выключено, в календаре привычки будут скрыты для дат до сегодняшнего дня",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = showHabitsOnPastDays,
+                onCheckedChange = onShowHabitsOnPastDaysChange
+            )
         }
     }
 }

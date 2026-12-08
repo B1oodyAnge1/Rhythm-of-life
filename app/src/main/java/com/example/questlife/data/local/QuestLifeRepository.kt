@@ -47,8 +47,30 @@ class QuestLifeRepository(
         )
     }
 
-    suspend fun setTaskCompleted(id: String, completed: Boolean) {
+     suspend fun setTaskCompleted(id: String, completed: Boolean) {
         setTaskCompletion(id, completed)
+    }
+
+    suspend fun deleteTask(id: String) {
+        db.withTransaction {
+            val task = db.tasks().find(id) ?: return@withTransaction
+            if (task.status == "DELETED") return@withTransaction
+            check(db.tasks().markDeleted(id) == 1) { "Task changed while it was being deleted" }
+            RoomXpRewardGateway(db, userId).reconcile(
+                sourceType = "TASK",
+                sourceId = id,
+                targetUnits = 0L
+            )
+        }
+    }
+
+    suspend fun deleteHabit(id: String) {
+        db.withTransaction {
+            val habit = db.habits().find(id) ?: return@withTransaction
+            if (habit.status != "ACTIVE") return@withTransaction
+            check(db.habits().markDeleted(id) == 1) { "Habit changed while it was being deleted" }
+            // Keep historical progress and earned XP ledger entries intact.
+        }
     }
 
     suspend fun addHabit(title: String, inputType: String, target: Int, unit: String) {

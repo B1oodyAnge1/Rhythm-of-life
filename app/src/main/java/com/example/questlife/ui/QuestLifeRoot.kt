@@ -160,8 +160,8 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                         Destination.CALENDAR -> Icons.Filled.DateRange
                         Destination.TASKS -> Icons.Filled.EventNote
                         Destination.HABITS -> Icons.Filled.CheckCircle
-                        Destination.MORE -> Icons.Filled.MoreHoriz
-                        else -> Icons.Filled.MoreHoriz
+                        Destination.MORE -> Icons.Filled.Settings
+                        else -> Icons.Filled.Settings
                     }
                     NavigationBarItem(
                         selected = selected == destination || (

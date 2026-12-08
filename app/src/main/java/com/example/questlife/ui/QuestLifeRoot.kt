@@ -624,10 +624,10 @@ private fun MoreRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Icon(
-            Icons.Filled.ChevronRight,
-            contentDescription = "Открыть $title",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(
+            text = "›",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.headlineSmall
         )
     }
 }

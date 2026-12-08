@@ -16,7 +16,7 @@ interface ProfileDao {
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'LOW' THEN 2 ELSE 3 END, createdAt DESC")
+    @Query("SELECT * FROM tasks WHERE status != 'DELETED' ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'LOW' THEN 2 ELSE 3 END, createdAt DESC")
     fun observeAll(): Flow<List<TaskEntity>>
     @Insert
     suspend fun insert(task: TaskEntity)
@@ -24,6 +24,8 @@ interface TaskDao {
     suspend fun find(id: String): TaskEntity?
     @Query("UPDATE tasks SET status = :status, completedAt = :completedAt WHERE id = :id")
     suspend fun setStatus(id: String, status: String, completedAt: Long?): Int
+    @Query("UPDATE tasks SET status = 'DELETED' WHERE id = :id")
+    suspend fun markDeleted(id: String): Int
 }
 
 @Dao
@@ -34,6 +36,8 @@ interface HabitDao {
     suspend fun insert(habit: HabitEntity)
     @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
     suspend fun find(id: String): HabitEntity?
+    @Query("UPDATE habits SET status = 'DELETED' WHERE id = :id AND status = 'ACTIVE'")
+    suspend fun markDeleted(id: String): Int
     @Query("SELECT * FROM habit_progress WHERE habitId = :habitId AND localDate = :date LIMIT 1")
     suspend fun progress(habitId: String, date: String): HabitProgressEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE)

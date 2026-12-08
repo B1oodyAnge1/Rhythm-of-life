@@ -1,5 +1,14 @@
 package com.example.questlife.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -346,11 +355,61 @@ private fun HabitScreen(
     modifier: Modifier, habits: List<HabitEntity>, progress: Map<String, HabitProgressEntity>,
     history: List<HabitProgressEntity>, onHabit: (HabitEntity, Int) -> Unit, onDelete: (String) -> Unit
 ) {
-    LazyColumn(modifier.fillMaxSize().padding(18.dp)) {
-        item { Text("История записей: ${history.size}", style = MaterialTheme.typography.labelMedium) }
-        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id], { value -> onHabit(habit, value) }, onDelete) }
+    val completedCount = habits.count { (progress[it.id]?.actualValue ?: 0) >= it.targetValue }
+    LazyColumn(
+        modifier.fillMaxSize().background(HabitScreenBackground).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 10.dp, bottom = 24.dp)
+    ) {
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), color = HabitMintSurface, shape = RoundedCornerShape(24.dp)) {
+                Row(
+                    Modifier.padding(horizontal = 18.dp, vertical = 17.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(color = Color.White.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp)) {
+                        Icon(Icons.Filled.BarChart, contentDescription = null, tint = HabitGreen,
+                            modifier = Modifier.padding(12.dp).size(27.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("История записей", color = HabitInk, style = MaterialTheme.typography.titleSmall)
+                        Text("${history.size}", color = HabitInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("$" + "{completedCount}/" + "{habits.size}", color = HabitGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("выполнено", color = HabitMuted, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        if (habits.isEmpty()) {
+            item {
+                Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(22.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.CheckCircle, null, tint = HabitGreen, modifier = Modifier.size(36.dp))
+                        Text("Пока нет привычек", color = HabitInk, style = MaterialTheme.typography.titleMedium)
+                        Text("Добавьте первую привычку кнопкой +", color = HabitMuted, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        items(habits, key = { it.id }) { habit ->
+            HabitItem(habit = habit, progress = progress[habit.id],
+                onChange = { value -> onHabit(habit, value) }, onDelete = onDelete)
+        }
     }
 }
+
+private val HabitScreenBackground = Color(0xFFF7FAF8)
+private val HabitMintSurface = Color(0xFFE5F5ED)
+private val HabitMintIcon = Color(0xFFD8F3E7)
+private val HabitGreen = Color(0xFF168A5B)
+private val HabitGreenDark = Color(0xFF08734A)
+private val HabitInk = Color(0xFF202A27)
+private val HabitMuted = Color(0xFF78837E)
+private val HabitTrack = Color(0xFFE5EAE7)
 
 @Composable
 private fun RpgScreen(
@@ -421,28 +480,75 @@ private fun TaskItem(task: TaskEntity, onTask: (String, Boolean) -> Unit, onDele
 }
 
 @Composable
-private fun HabitItem(habit: HabitEntity, progress: HabitProgressEntity?, onChange: (Int) -> Unit, onDelete: (String) -> Unit) {
-    var confirmDelete by remember { mutableStateOf(false) }
-    val current = progress?.actualValue ?: 0
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(habit.title, modifier = Modifier.weight(1f))
-            Text("$current/${habit.targetValue} ${habit.unitLabel}")
-            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Удалить привычку") }
-        }
-        LinearProgressIndicator(
-            progress = { (current.toFloat() / habit.targetValue.coerceAtLeast(1)).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        TextButton(onClick = { onChange((current + 1).coerceAtMost(habit.targetValue)) }, enabled = current < habit.targetValue) {
-            Text(if (current >= habit.targetValue) "Готово" else "+1")
+private fun HabitItem(
+    habit: HabitEntity, progress: HabitProgressEntity?, onChange: (Int) -> Unit, onDelete: (String) -> Unit
+) {
+    var confirmDelete by rememberSaveable(habit.id) { mutableStateOf(false) }
+    val current = (progress?.actualValue ?: 0).coerceAtLeast(0)
+    val target = habit.targetValue.coerceAtLeast(1)
+    val complete = current >= target
+    val fraction = (current.toFloat() / target).coerceIn(0f, 1f)
+    val habitIcon = when (habit.inputType) {
+        "BINARY" -> Icons.Filled.CheckCircle
+        "COUNT" -> Icons.Filled.Tag
+        "DURATION" -> Icons.Filled.AccessTime
+        else -> Icons.Filled.BarChart
+    }
+    Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(color = HabitMintIcon, shape = RoundedCornerShape(15.dp)) {
+                    Icon(habitIcon, contentDescription = null, tint = HabitGreenDark,
+                        modifier = Modifier.padding(12.dp).size(27.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(habit.title, color = HabitInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (habit.inputType == "BINARY") { if (complete) "Выполнено" else "Не выполнено" }
+                        else "$" + "{current}/" + "{target} " + "{habit.unitLabel}",
+                        color = HabitMuted, style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                if (habit.inputType == "BINARY") {
+                    Surface(modifier = Modifier.size(42.dp).clickable(enabled = !complete) {
+                        onChange(if (complete) 0 else target)
+                    }, color = if (complete) HabitGreen else HabitMintSurface, shape = CircleShape) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Check, contentDescription = if (complete) "Выполнено" else "Отметить выполнение",
+                                tint = if (complete) Color.White else HabitGreenDark, modifier = Modifier.size(23.dp))
+                        }
+                    }
+                } else {
+                    Surface(modifier = Modifier.height(42.dp).widthIn(min = 62.dp).clickable(enabled = !complete) {
+                        onChange((current + 1).coerceAtMost(target))
+                    }, color = if (complete) HabitGreen else HabitMintSurface, shape = RoundedCornerShape(22.dp)) {
+                        Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                            Text(if (complete) "Готово" else "+1",
+                                color = if (complete) Color.White else HabitGreenDark,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                IconButton(onClick = { confirmDelete = true }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Удалить привычку", tint = HabitMuted)
+                }
+            }
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { fraction }, modifier = Modifier.fillMaxWidth().height(7.dp),
+                color = HabitGreen, trackColor = HabitTrack,
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
         }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Удалить привычку?") },
-        text = { Text("История выполнения останется сохранённой.") },
-        confirmButton = { TextButton(onClick = { onDelete(habit.id); confirmDelete = false }) { Text("Удалить") } },
+        text = { Text("«" + habit.title + "» будет удалена из активного списка. История выполнения и начисленный опыт сохранятся.") },
+        confirmButton = {
+            TextButton(onClick = { onDelete(habit.id); confirmDelete = false }) {
+                Text("Удалить", color = MaterialTheme.colorScheme.error)
+            }
+        },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } }
     )
 }

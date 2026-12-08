@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +51,8 @@ fun CalendarScreen(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     onTaskCompleted: (String, Boolean) -> Unit,
+    onTaskDeleted: (String) -> Unit,
+    showHabitsOnPastDays: Boolean,
     onAddTask: (String, LocalDate) -> Unit
 ) {
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(selectedDate).toString()) }
@@ -212,7 +215,7 @@ fun CalendarScreen(
             }
         } else {
             items(dayTasks, key = { it.id }) { task ->
-                TickTickTaskRow(task, onTaskCompleted)
+                TickTickTaskRow(task, onTaskCompleted, onTaskDeleted)
             }
         }
 
@@ -227,7 +230,9 @@ fun CalendarScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (habits.isEmpty()) {
+        if (selectedDate.isBefore(LocalDate.now()) && !showHabitsOnPastDays) {
+            item { Text("Отображение привычек за прошлые дни отключено", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else if (habits.isEmpty()) {
             item { Text("Активных привычек пока нет", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
             items(habits, key = { "habit-\${it.id}" }) { habit ->
@@ -366,7 +371,7 @@ private fun TickTickCalendarGrid(
 }
 
 @Composable
-private fun TickTickTaskRow(task: TaskEntity, onCompleted: (String, Boolean) -> Unit) {
+private fun TickTickTaskRow(task: TaskEntity, onCompleted: (String, Boolean) -> Unit, onDeleted: (String) -> Unit) {
     val completed = task.status == "COMPLETED"
     val accent = taskColor(task.priority)
     Card(
@@ -383,7 +388,9 @@ private fun TickTickTaskRow(task: TaskEntity, onCompleted: (String, Boolean) -> 
                     color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                 Text(priorityLabel(task.priority), style = MaterialTheme.typography.labelSmall, color = accent)
             }
-            Spacer(Modifier.width(12.dp))
+            IconButton(onClick = { onDeleted(task.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "Удалить задачу", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

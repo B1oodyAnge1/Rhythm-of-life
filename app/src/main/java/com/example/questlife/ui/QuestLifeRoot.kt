@@ -378,7 +378,7 @@ private fun HabitScreen(
                         Text("${history.size}", color = HabitInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("$" + "{completedCount}/" + "{habits.size}", color = HabitGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("${completedCount}/${habits.size}", color = HabitGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("выполнено", color = HabitMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -506,7 +506,7 @@ private fun HabitItem(
                     Text(habit.title, color = HabitInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (habit.inputType == "BINARY") { if (complete) "Выполнено" else "Не выполнено" }
-                        else "$" + "{current}/" + "{target} " + "{habit.unitLabel}",
+                        else "${current}/${target} ${habit.unitLabel}",
                         color = HabitMuted, style = MaterialTheme.typography.bodyMedium
                     )
                 }

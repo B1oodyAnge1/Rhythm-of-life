@@ -475,7 +475,7 @@ private fun HabitItem(
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Удалить привычку?") },
-        text = { Text("«" + habit.title + "» будет удалена из активного списка. История выполнения и начисленный опыт сохранятся.") },
+        text = { Text("«" + habit.title + "» будет удалена из активного списка. История выполнения сохранится.") },
         confirmButton = {
             TextButton(onClick = { onDelete(habit.id); confirmDelete = false }) {
                 Text("Удалить", color = MaterialTheme.colorScheme.error)

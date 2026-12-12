@@ -80,7 +80,7 @@ import java.time.LocalDate
 
 private enum class Destination(val title: String) {
     TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
-    RPG("RPG"), FAMILY("Семья"), SETTINGS("Настройки"), MORE("Ещё")
+    RPG("RPG"), FAMILY("Семья"), LIFE_BALANCE("Баланс жизни"), SETTINGS("Настройки"), MORE("Ещё")
 }
 
 private val primaryDestinations = listOf(
@@ -101,6 +101,8 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
     val habits by repository.habits.collectAsState(initial = emptyList())
     val quests by repository.quests.collectAsState(initial = emptyList())
     val goals by repository.familyGoals.collectAsState(initial = emptyList())
+    val lifeAreas by repository.lifeAreas.collectAsState(initial = emptyList())
+    val lifeGoals by repository.lifeGoals.collectAsState(initial = emptyList())
     val totalXp by repository.totalXp.collectAsState(initial = 0L)
     val today = LocalDate.now()
     var calendarDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -167,7 +169,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     NavigationBarItem(
                         selected = selected == destination || (
                             destination == Destination.MORE &&
-                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.SETTINGS)
+                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.LIFE_BALANCE, Destination.SETTINGS)
                         ),
                         onClick = { selected = destination },
                         icon = { Icon(icon, contentDescription = destination.title) },
@@ -184,7 +186,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
             }
         },
         floatingActionButton = {
-            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE) FloatingActionButton(onClick = {
+            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE && selected != Destination.LIFE_BALANCE) FloatingActionButton(onClick = {
                 name = ""; target = "1"; reward = "20"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
@@ -193,7 +195,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Destination.HABITS -> { isHabit = true; showAdd = true }
                     Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
-                    Destination.SETTINGS, Destination.MORE -> Unit
+                    Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
             }, containerColor = Accent, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")
@@ -240,6 +242,16 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.FAMILY -> FamilyScreen(Modifier.padding(padding), goals,
                     onAdd = { id -> runAction { repository.incrementFamilyGoal(id) } },
                     onConfirm = { id -> runAction { repository.confirmFamilyGoalCompletion(id) } })
+                Destination.LIFE_BALANCE -> LifeBalanceScreen(
+                    modifier = Modifier.padding(padding),
+                    areas = lifeAreas,
+                    goals = lifeGoals,
+                    onAddArea = { title -> runAction { repository.addLifeArea(title) } },
+                    onAddGoal = { areaId, title, targetValue ->
+                        runAction { repository.addLifeGoal(areaId, title, targetValue) }
+                    },
+                    onIncrementGoal = { id -> runAction { repository.incrementLifeGoal(id) } }
+                )
                 Destination.SETTINGS -> SettingsScreen(
                     showHabitsOnPastDays = showHabitsOnPastDays,
                     onShowHabitsOnPastDaysChange = { enabled ->
@@ -250,6 +262,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.MORE -> MoreScreen(
                     onRpg = { selected = Destination.RPG },
                     onFamily = { selected = Destination.FAMILY },
+                    onLifeBalance = { selected = Destination.LIFE_BALANCE },
                     onSettings = { selected = Destination.SETTINGS }
                 )
             }
@@ -559,6 +572,7 @@ private fun HabitItem(
 private fun MoreScreen(
     onRpg: () -> Unit,
     onFamily: () -> Unit,
+    onLifeBalance: () -> Unit,
     onSettings: () -> Unit
 ) {
     Column(
@@ -590,6 +604,13 @@ private fun MoreScreen(
                     subtitle = "Общие цели и вклад участников",
                     icon = Icons.Filled.FamilyRestroom,
                     onClick = onFamily
+                )
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                MoreRow(
+                    title = "Баланс жизни",
+                    subtitle = "Сферы жизни и долгосрочные цели",
+                    icon = Icons.Filled.BarChart,
+                    onClick = onLifeBalance
                 )
                 Divider(color = MaterialTheme.colorScheme.outlineVariant)
                 MoreRow(

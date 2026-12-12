@@ -27,6 +27,8 @@ class QuestLifeRepository(
     val familyGoals: Flow<List<FamilyGoalEntity>> = db.familyGoals().observeAll()
     val profile: Flow<UserProfileEntity?> = db.profiles().observe()
     val totalXp: Flow<Long> = db.xpLedger().observeTotal(userId)
+    val lifeAreas: Flow<List<LifeAreaEntity>> = db.lifeAreas().observeAll()
+    val lifeGoals: Flow<List<LifeGoalEntity>> = db.lifeGoals().observeAll()
 
     fun habitProgress(date: LocalDate): Flow<List<HabitProgressEntity>> =
         db.habits().observeProgress(date.toString())
@@ -35,6 +37,47 @@ class QuestLifeRepository(
 
     suspend fun initialize() {
         db.profiles().insert(UserProfileEntity(userId, "Игрок", System.currentTimeMillis()))
+        if (db.lifeAreas().count() == 0) {
+            val now = System.currentTimeMillis()
+            listOf(
+                "Здоровье" to "#4CAF50",
+                "Развитие" to "#2196F3",
+                "Отношения" to "#E91E63",
+                "Карьера" to "#FF9800",
+                "Финансы" to "#9C27B0",
+                "Отдых" to "#00ACC1"
+            ).forEachIndexed { index, (name, color) ->
+                db.lifeAreas().insert(LifeAreaEntity(UUID.randomUUID().toString(), name, color, index, now))
+            }
+        }
+    }
+
+    suspend fun addLifeArea(name: String, colorHex: String = "#287D76") {
+        require(name.isNotBlank())
+        db.lifeAreas().insert(
+            LifeAreaEntity(UUID.randomUUID().toString(), name.trim(), colorHex,
+                db.lifeAreas().count(), System.currentTimeMillis())
+        )
+    }
+
+    suspend fun addLifeGoal(areaId: String, title: String, targetValue: Int, deadline: LocalDate? = null) {
+        require(title.isNotBlank() && targetValue > 0)
+        db.lifeGoals().insert(
+            LifeGoalEntity(UUID.randomUUID().toString(), areaId, title.trim(), targetValue, 0,
+                "ACTIVE", System.currentTimeMillis(), deadline?.toString())
+        )
+    }
+
+    suspend fun incrementLifeGoal(id: String) {
+        db.withTransaction {
+            val goal = db.lifeGoals().find(id) ?: return@withTransaction
+            if (goal.status != "ACTIVE") return@withTransaction
+            val next = (goal.currentValue + 1).coerceAtMost(goal.targetValue)
+            val status = if (next >= goal.targetValue) "COMPLETED" else "ACTIVE"
+            check(db.lifeGoals().updateProgress(id, next, status) == 1) {
+                "Life goal changed while progress was being updated"
+            }
+        }
     }
 
     suspend fun addTask(title: String, dueDate: LocalDate?, priority: String) {

@@ -76,6 +76,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class Destination(val title: String) {
+    TODAY("Сегодня"), // Legacy state value; redirected to Calendar after upgrade.
     CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
     FAMILY("Семья"), LIFE_BALANCE("Баланс жизни"), SETTINGS("Настройки"), MORE("Ещё")
 }
@@ -114,6 +115,9 @@ fun QuestLifeRoot(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var selected by rememberSaveable { mutableStateOf(Destination.CALENDAR) }
+    LaunchedEffect(selected) {
+        if (selected == Destination.TODAY) selected = Destination.CALENDAR
+    }
     var initialized by remember { mutableStateOf(false) }
     var startupError by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
@@ -147,7 +151,7 @@ fun QuestLifeRoot(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(title = { Text(selected.title) }) },
+        topBar = { TopAppBar(title = { Text(if (selected == Destination.TODAY) Destination.CALENDAR.title else selected.title) }) },
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -181,10 +185,11 @@ fun QuestLifeRoot(
             }
         },
         floatingActionButton = {
-            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE && selected != Destination.LIFE_BALANCE) FloatingActionButton(onClick = {
+            if (selected != Destination.TODAY && selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE && selected != Destination.LIFE_BALANCE) FloatingActionButton(onClick = {
                 name = ""; target = "1"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
+                    Destination.TODAY -> Unit
                     Destination.TASKS -> { isHabit = false; showAdd = true }
                     Destination.CALENDAR -> Unit
                     Destination.HABITS -> { isHabit = true; showAdd = true }
@@ -205,7 +210,7 @@ fun QuestLifeRoot(
             }
         } else {
             when (selected) {
-                Destination.CALENDAR -> CalendarScreen(
+                Destination.TODAY, Destination.CALENDAR -> CalendarScreen(
                     modifier = Modifier.padding(padding),
                     tasks = tasks,
                     habits = habits,

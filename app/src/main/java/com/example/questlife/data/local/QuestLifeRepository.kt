@@ -76,8 +76,12 @@ class QuestLifeRepository(
 
     suspend fun setTaskCompleted(id: String, completed: Boolean) {
         db.withTransaction {
-            val task = db.tasks().find(id) ?: return@withTransaction
+            val task = db.tasks().find(id)
+                ?: throw NoSuchElementException("Task not found: $id")
             if (task.status == "DELETED") return@withTransaction
+            check(task.status == "OPEN" || task.status == "COMPLETED") {
+                "Unsupported task state: ${task.status}"
+            }
             val status = if (completed) "COMPLETED" else "OPEN"
             val completedAt = if (completed) System.currentTimeMillis() else null
             check(db.tasks().setStatus(id, status, completedAt) == 1) {
@@ -118,6 +122,7 @@ class QuestLifeRepository(
             val habit = db.habits().find(habitId)
                 ?: throw NoSuchElementException("Habit not found: $habitId")
             require(habit.status == "ACTIVE") { "Habit is not active: $habitId" }
+            require(value >= 0) { "Progress must not be negative" }
             db.habits().putProgress(
                 HabitProgressEntity(
                     id = UUID.randomUUID().toString(),

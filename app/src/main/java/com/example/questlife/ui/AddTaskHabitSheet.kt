@@ -51,12 +51,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 
-private val FormTeal = Color(0xFF078783)
-private val FormInk = Color(0xFF202A3B)
-private val FormMuted = Color(0xFF7E879D)
-private val FormLine = Color(0xFFE2E5ED)
-private val FormField = Color(0xFFF3F4F8)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddTaskHabitSheet(
@@ -80,8 +74,8 @@ internal fun AddTaskHabitSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
-        contentColor = FormInk,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         dragHandle = {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 7.dp), contentAlignment = Alignment.Center) {
@@ -104,23 +98,23 @@ internal fun AddTaskHabitSheet(
                     icon = Icons.Filled.Refresh, label = "Привычка", onClick = { onKindChange(true) }
                 )
             }
-            Box(Modifier.fillMaxWidth().height(2.dp).background(FormLine)) {
-                Box(Modifier.fillMaxWidth(0.5f).height(2.dp).align(if (isHabit) Alignment.CenterEnd else Alignment.CenterStart).background(FormTeal))
+            Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outlineVariant)) {
+                Box(Modifier.fillMaxWidth(0.5f).height(2.dp).align(if (isHabit) Alignment.CenterEnd else Alignment.CenterStart).background(MaterialTheme.colorScheme.primary))
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 FormLabel("Название")
                 OutlinedTextField(
                     value = title, onValueChange = onTitleChange, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(if (isHabit) "Например, читать книги" else "Что нужно сделать?", color = FormMuted) },
+                    placeholder = { Text(if (isHabit) "Например, читать книги" else "Что нужно сделать?", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     leadingIcon = {
-                        Icon(if (isHabit) Icons.Filled.Star else Icons.Filled.CalendarToday, null, tint = FormMuted)
+                        Icon(if (isHabit) Icons.Filled.Star else Icons.Filled.CalendarToday, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     },
                     singleLine = true, shape = RoundedCornerShape(22.dp),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = FormField, unfocusedContainerColor = FormField,
-                        focusedIndicatorColor = FormTeal, unfocusedIndicatorColor = FormLine,
-                        focusedTextColor = FormInk, unfocusedTextColor = FormInk, cursorColor = FormTeal
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        focusedIndicatorColor = MaterialTheme.colorScheme.primary, unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface, cursorColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
@@ -168,7 +162,7 @@ internal fun AddTaskHabitSheet(
             Spacer(Modifier.height(1.dp))
             Button(
                 onClick = onCreate, enabled = title.isNotBlank(), modifier = Modifier.fillMaxWidth().height(58.dp),
-                shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = FormTeal, contentColor = Color.White)
+                shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
             ) {
                 Text(if (isHabit) "Создать привычку" else "Создать задачу", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
@@ -178,23 +172,23 @@ internal fun AddTaskHabitSheet(
 
 @Composable
 private fun formFieldColors() = TextFieldDefaults.colors(
-    focusedContainerColor = FormField, unfocusedContainerColor = FormField,
-    focusedIndicatorColor = FormTeal, unfocusedIndicatorColor = FormLine,
-    focusedTextColor = FormInk, unfocusedTextColor = FormInk, cursorColor = FormTeal
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    focusedIndicatorColor = MaterialTheme.colorScheme.primary, unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant,
+    focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface, cursorColor = MaterialTheme.colorScheme.primary
 )
 
 @Composable
 private fun FormTab(modifier: Modifier, selected: Boolean, icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(modifier.height(48.dp).clickable(onClick = onClick), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = if (selected) FormTeal else FormMuted, modifier = Modifier.size(25.dp))
+        Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(25.dp))
         Spacer(Modifier.width(9.dp))
-        Text(label, color = if (selected) FormTeal else FormMuted, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(label, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 private fun FormLabel(value: String) {
-    Text(value, color = FormInk, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -204,15 +198,15 @@ private fun PriorityCell(
     val active = selected == value
     Surface(
         modifier = modifier.height(86.dp).clickable { onSelect(value) },
-        color = if (active) Color(0xFFEAF7F6) else Color(0xFFF5F6F9),
+        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(if (active) 1.dp else 0.7.dp, if (active) FormTeal else FormLine)
+        border = BorderStroke(if (active) 1.dp else 0.7.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (dot == null) Icon(Icons.Filled.Block, null, tint = if (active) FormTeal else FormMuted, modifier = Modifier.size(21.dp))
+            if (dot == null) Icon(Icons.Filled.Block, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
             else Box(Modifier.size(18.dp).background(dot, CircleShape))
             Spacer(Modifier.height(9.dp))
-            Text(label, color = FormInk, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }
@@ -225,16 +219,16 @@ private fun HabitTypeRow(
     val active = selected == value
     Surface(
         modifier = Modifier.fillMaxWidth().clickable { onSelect(value) },
-        color = if (active) Color(0xFFE8F7F7) else Color.White,
+        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(if (last) 16.dp else 0.dp),
-        border = BorderStroke(0.7.dp, if (active) Color(0xFFD6EEEE) else FormLine)
+        border = BorderStroke(0.7.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = if (active) FormTeal else FormMuted, modifier = Modifier.size(28.dp))
+            Icon(icon, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, color = FormInk, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text(subtitle, color = FormMuted, style = MaterialTheme.typography.bodySmall)
+                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             RadioButton(selected = active, onClick = { onSelect(value) })
         }

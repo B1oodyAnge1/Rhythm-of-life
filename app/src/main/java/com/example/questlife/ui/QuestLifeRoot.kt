@@ -80,18 +80,22 @@ import java.time.LocalDate
 
 private enum class Destination(val title: String) {
     TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
-    RPG("RPG"), FAMILY("Семья"), SETTINGS("Настройки"), MORE("Ещё")
+    RPG("RPG"), FAMILY("Семья"), LIFE_BALANCE("Баланс жизни"), SETTINGS("Настройки"), MORE("Ещё")
 }
 
 private val primaryDestinations = listOf(
     Destination.TODAY, Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
 )
 
-private val Accent = Color(0xFF287D76)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuestLifeRoot(repository: QuestLifeRepository) {
+fun QuestLifeRoot(
+    repository: QuestLifeRepository,
+    darkTheme: Boolean,
+    palette: AppPalette,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onPaletteChange: (AppPalette) -> Unit
+) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("questlife_settings", 0) }
     var showHabitsOnPastDays by rememberSaveable {
@@ -101,6 +105,8 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
     val habits by repository.habits.collectAsState(initial = emptyList())
     val quests by repository.quests.collectAsState(initial = emptyList())
     val goals by repository.familyGoals.collectAsState(initial = emptyList())
+    val lifeAreas by repository.lifeAreas.collectAsState(initial = emptyList())
+    val lifeGoals by repository.lifeGoals.collectAsState(initial = emptyList())
     val totalXp by repository.totalXp.collectAsState(initial = 0L)
     val today = LocalDate.now()
     var calendarDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -167,15 +173,15 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     NavigationBarItem(
                         selected = selected == destination || (
                             destination == Destination.MORE &&
-                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.SETTINGS)
+                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.LIFE_BALANCE, Destination.SETTINGS)
                         ),
                         onClick = { selected = destination },
                         icon = { Icon(icon, contentDescription = destination.title) },
                         label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Accent,
-                            selectedTextColor = Accent,
-                            indicatorColor = Accent.copy(alpha = 0.12f),
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -184,7 +190,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
             }
         },
         floatingActionButton = {
-            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE) FloatingActionButton(onClick = {
+            if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE && selected != Destination.LIFE_BALANCE) FloatingActionButton(onClick = {
                 name = ""; target = "1"; reward = "20"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
@@ -193,9 +199,9 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Destination.HABITS -> { isHabit = true; showAdd = true }
                     Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
-                    Destination.SETTINGS, Destination.MORE -> Unit
+                    Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
-            }, containerColor = Accent, contentColor = Color.White) {
+            }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")
             }
         }
@@ -240,8 +246,22 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.FAMILY -> FamilyScreen(Modifier.padding(padding), goals,
                     onAdd = { id -> runAction { repository.incrementFamilyGoal(id) } },
                     onConfirm = { id -> runAction { repository.confirmFamilyGoalCompletion(id) } })
+                Destination.LIFE_BALANCE -> LifeBalanceScreen(
+                    modifier = Modifier.padding(padding),
+                    areas = lifeAreas,
+                    goals = lifeGoals,
+                    onAddArea = { title -> runAction { repository.addLifeArea(title) } },
+                    onAddGoal = { areaId, title, targetValue ->
+                        runAction { repository.addLifeGoal(areaId, title, targetValue) }
+                    },
+                    onIncrementGoal = { id -> runAction { repository.incrementLifeGoal(id) } }
+                )
                 Destination.SETTINGS -> SettingsScreen(
                     showHabitsOnPastDays = showHabitsOnPastDays,
+                    darkTheme = darkTheme,
+                    palette = palette,
+                    onDarkThemeChange = onDarkThemeChange,
+                    onPaletteChange = onPaletteChange,
                     onShowHabitsOnPastDaysChange = { enabled ->
                         showHabitsOnPastDays = enabled
                         preferences.edit().putBoolean("show_habits_on_past_days", enabled).apply()
@@ -250,6 +270,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                 Destination.MORE -> MoreScreen(
                     onRpg = { selected = Destination.RPG },
                     onFamily = { selected = Destination.FAMILY },
+                    onLifeBalance = { selected = Destination.LIFE_BALANCE },
                     onSettings = { selected = Destination.SETTINGS }
                 )
             }
@@ -359,40 +380,40 @@ private fun HabitScreen(
 ) {
     val completedCount = habits.count { (progress[it.id]?.actualValue ?: 0) >= it.targetValue }
     LazyColumn(
-        modifier.fillMaxSize().background(HabitScreenBackground).padding(horizontal = 16.dp),
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 10.dp, bottom = 24.dp)
     ) {
         item {
-            Surface(modifier = Modifier.fillMaxWidth(), color = HabitMintSurface, shape = RoundedCornerShape(24.dp)) {
+            Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(24.dp)) {
                 Row(
                     Modifier.padding(horizontal = 18.dp, vertical = 17.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(color = Color.White.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp)) {
-                        Icon(Icons.Filled.BarChart, contentDescription = null, tint = HabitGreen,
+                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp)) {
+                        Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(12.dp).size(27.dp))
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("История записей", color = HabitInk, style = MaterialTheme.typography.titleSmall)
-                        Text("${history.size}", color = HabitInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("История записей", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall)
+                        Text("${history.size}", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("${completedCount}/${habits.size}", color = HabitGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("выполнено", color = HabitMuted, style = MaterialTheme.typography.labelSmall)
+                        Text("${completedCount}/${habits.size}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("выполнено", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
         }
         if (habits.isEmpty()) {
             item {
-                Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(22.dp)) {
+                Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.CheckCircle, null, tint = HabitGreen, modifier = Modifier.size(36.dp))
-                        Text("Пока нет привычек", color = HabitInk, style = MaterialTheme.typography.titleMedium)
-                        Text("Добавьте первую привычку кнопкой +", color = HabitMuted, style = MaterialTheme.typography.bodyMedium)
+                        Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                        Text("Пока нет привычек", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                        Text("Добавьте первую привычку кнопкой +", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -403,15 +424,6 @@ private fun HabitScreen(
         }
     }
 }
-
-private val HabitScreenBackground = Color(0xFFF7FAF8)
-private val HabitMintSurface = Color(0xFFE5F5ED)
-private val HabitMintIcon = Color(0xFFD8F3E7)
-private val HabitGreen = Color(0xFF168A5B)
-private val HabitGreenDark = Color(0xFF08734A)
-private val HabitInk = Color(0xFF202A27)
-private val HabitMuted = Color(0xFF78837E)
-private val HabitTrack = Color(0xFFE5EAE7)
 
 @Composable
 private fun RpgScreen(
@@ -496,48 +508,48 @@ private fun HabitItem(
         "DURATION" -> Icons.Filled.AccessTime
         else -> Icons.Filled.BarChart
     }
-    Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp) {
+    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(color = HabitMintIcon, shape = RoundedCornerShape(15.dp)) {
-                    Icon(habitIcon, contentDescription = null, tint = HabitGreenDark,
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(15.dp)) {
+                    Icon(habitIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(12.dp).size(27.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(habit.title, color = HabitInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(habit.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (habit.inputType == "BINARY") { if (complete) "Выполнено" else "Не выполнено" }
                         else "${current}/${target} ${habit.unitLabel}",
-                        color = HabitMuted, style = MaterialTheme.typography.bodyMedium
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 if (habit.inputType == "BINARY") {
                     Surface(modifier = Modifier.size(42.dp).clickable {
                         onChange(if (complete) 0 else target)
-                    }, color = if (complete) HabitGreen else HabitMintSurface, shape = CircleShape) {
+                    }, color = if (complete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.Check, contentDescription = if (complete) "Выполнено" else "Отметить выполнение",
-                                tint = if (complete) Color.White else HabitGreenDark, modifier = Modifier.size(23.dp))
+                                tint = if (complete) Color.White else MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(23.dp))
                         }
                     }
                 } else {
                     Surface(modifier = Modifier.height(42.dp).widthIn(min = 62.dp).clickable(enabled = !complete) {
                         onChange((current + 1).coerceAtMost(target))
-                    }, color = if (complete) HabitGreen else HabitMintSurface, shape = RoundedCornerShape(22.dp)) {
+                    }, color = if (complete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(22.dp)) {
                         Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                             Text(if (complete) "Готово" else "+1",
-                                color = if (complete) Color.White else HabitGreenDark,
+                                color = if (complete) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
                 IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Удалить привычку", tint = HabitMuted)
+                    Icon(Icons.Filled.Delete, contentDescription = "Удалить привычку", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { fraction }, modifier = Modifier.fillMaxWidth().height(7.dp),
-                color = HabitGreen, trackColor = HabitTrack,
+                color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
             )
         }
@@ -559,6 +571,7 @@ private fun HabitItem(
 private fun MoreScreen(
     onRpg: () -> Unit,
     onFamily: () -> Unit,
+    onLifeBalance: () -> Unit,
     onSettings: () -> Unit
 ) {
     Column(
@@ -593,6 +606,13 @@ private fun MoreScreen(
                 )
                 Divider(color = MaterialTheme.colorScheme.outlineVariant)
                 MoreRow(
+                    title = "Баланс жизни",
+                    subtitle = "Сферы жизни и долгосрочные цели",
+                    icon = Icons.Filled.BarChart,
+                    onClick = onLifeBalance
+                )
+                Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                MoreRow(
                     title = "Настройки",
                     subtitle = "Поведение календаря и приложения",
                     icon = Icons.Filled.Settings,
@@ -615,7 +635,7 @@ private fun MoreRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = Accent)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -635,12 +655,45 @@ private fun MoreRow(
 @Composable
 private fun SettingsScreen(
     showHabitsOnPastDays: Boolean,
+    darkTheme: Boolean,
+    palette: AppPalette,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onPaletteChange: (AppPalette) -> Unit,
     onShowHabitsOnPastDaysChange: (Boolean) -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text("Внешний вид", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Тёмная тема", style = MaterialTheme.typography.bodyLarge)
+                Text("Применить тёмное оформление ко всем разделам", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+        }
+        Text("Цветовая палитра", style = MaterialTheme.typography.titleMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppPalette.entries.chunked(2).forEach { rowPalettes ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowPalettes.forEach { option ->
+                        androidx.compose.material3.FilterChip(
+                            selected = palette == option,
+                            onClick = { onPaletteChange(option) },
+                            label = { Text(option.title) },
+                            leadingIcon = {
+                                Surface(Modifier.size(12.dp), shape = CircleShape, color = option.seed) {}
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (rowPalettes.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Divider(color = MaterialTheme.colorScheme.outlineVariant)
         Text("Календарь", style = MaterialTheme.typography.titleLarge)
         Row(
             Modifier.fillMaxWidth(),

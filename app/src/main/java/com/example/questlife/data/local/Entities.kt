@@ -85,3 +85,29 @@ data class XpLedgerEntity(
     val calculationSnapshot: String,
     val occurredAt: Long
 )
+
+
+@Entity(tableName = "life_areas", indices = [Index("sortOrder")])
+data class LifeAreaEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val colorHex: String,
+    val sortOrder: Int,
+    val createdAt: Long
+)
+
+@Entity(
+    tableName = "life_goals",
+    foreignKeys = [ForeignKey(entity = LifeAreaEntity::class, parentColumns = ["id"], childColumns = ["areaId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("areaId"), Index("status")]
+)
+data class LifeGoalEntity(
+    @PrimaryKey val id: String,
+    val areaId: String,
+    val title: String,
+    val targetValue: Int,
+    val currentValue: Int,
+    val status: String,
+    val createdAt: Long,
+    val deadline: String?
+)

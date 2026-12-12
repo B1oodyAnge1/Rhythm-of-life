@@ -89,3 +89,26 @@ interface XpLedgerDao {
     @Query("SELECT * FROM xp_ledger WHERE userId = :userId ORDER BY occurredAt, id")
     suspend fun entriesForUser(userId: String): List<XpLedgerEntity>
 }
+
+
+@Dao
+interface LifeAreaDao {
+    @Query("SELECT * FROM life_areas ORDER BY sortOrder, createdAt")
+    fun observeAll(): Flow<List<LifeAreaEntity>>
+    @Insert
+    suspend fun insert(area: LifeAreaEntity)
+    @Query("SELECT COUNT(*) FROM life_areas")
+    suspend fun count(): Int
+}
+
+@Dao
+interface LifeGoalDao {
+    @Query("SELECT * FROM life_goals ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<LifeGoalEntity>>
+    @Insert
+    suspend fun insert(goal: LifeGoalEntity)
+    @Query("SELECT * FROM life_goals WHERE id = :id LIMIT 1")
+    suspend fun find(id: String): LifeGoalEntity?
+    @Query("UPDATE life_goals SET currentValue = :value, status = :status WHERE id = :id")
+    suspend fun updateProgress(id: String, value: Int, status: String): Int
+}

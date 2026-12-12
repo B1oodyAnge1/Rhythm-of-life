@@ -11,9 +11,11 @@ import androidx.room.RoomDatabase
         HabitProgressEntity::class,
         QuestEntity::class,
         FamilyGoalEntity::class,
-        XpLedgerEntity::class
+        XpLedgerEntity::class,
+        LifeAreaEntity::class,
+        LifeGoalEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,4 +25,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun quests(): QuestDao
     abstract fun familyGoals(): FamilyGoalDao
     abstract fun xpLedger(): XpLedgerDao
+    abstract fun lifeAreas(): LifeAreaDao
+    abstract fun lifeGoals(): LifeGoalDao
 }

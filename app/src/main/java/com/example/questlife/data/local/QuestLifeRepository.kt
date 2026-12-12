@@ -108,8 +108,7 @@ class QuestLifeRepository(
         db.habits().insert(
             HabitEntity(
                 UUID.randomUUID().toString(), title.trim(), inputType, target,
-                unit, 0L,
-                "ACTIVE", System.currentTimeMillis()
+                unit, "ACTIVE", System.currentTimeMillis()
             )
         )
     }

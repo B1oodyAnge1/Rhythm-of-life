@@ -141,6 +141,8 @@ fun LifeBalanceScreen(
 
 @Composable
 private fun LifeBalanceChart(values: List<Float>) {
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val accent = MaterialTheme.colorScheme.primary
     Canvas(Modifier.size(224.dp)) {
         if (values.isEmpty()) return@Canvas
         val cx = size.width / 2f
@@ -161,11 +163,11 @@ private fun LifeBalanceChart(values: List<Float>) {
                 if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
             }
             path.close()
-            drawPath(path, Color.LightGray.copy(alpha = 0.7f), style = Stroke(width = 1.dp.toPx()))
+            drawPath(path, gridColor.copy(alpha = 0.7f), style = Stroke(width = 1.dp.toPx()))
         }
         for (i in 0 until count) {
             val outer = point(i, 1f)
-            drawLine(Color.LightGray, androidx.compose.ui.geometry.Offset(cx, cy), outer, 1.dp.toPx())
+            drawLine(gridColor, androidx.compose.ui.geometry.Offset(cx, cy), outer, 1.dp.toPx())
         }
         val polygon = Path()
         values.forEachIndexed { index, value ->
@@ -173,7 +175,7 @@ private fun LifeBalanceChart(values: List<Float>) {
             if (index == 0) polygon.moveTo(p.x, p.y) else polygon.lineTo(p.x, p.y)
         }
         polygon.close()
-        drawPath(polygon, Color(0x33287D76))
-        drawPath(polygon, Color(0xFF287D76), style = Stroke(width = 2.dp.toPx()))
+        drawPath(polygon, accent.copy(alpha = 0.20f))
+        drawPath(polygon, accent, style = Stroke(width = 2.dp.toPx()))
     }
 }

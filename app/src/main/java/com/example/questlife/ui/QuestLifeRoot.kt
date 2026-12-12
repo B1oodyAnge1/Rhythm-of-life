@@ -28,8 +28,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -73,18 +71,17 @@ import com.example.questlife.data.local.HabitEntity
 import com.example.questlife.data.local.HabitProgressEntity
 import com.example.questlife.data.local.QuestLifeRepository
 import com.example.questlife.data.local.TaskEntity
-import com.example.questlife.domain.Progression
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private enum class Destination(val title: String) {
-    TODAY("Сегодня"), CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
-    RPG("RPG"), FAMILY("Семья"), LIFE_BALANCE("Баланс жизни"), SETTINGS("Настройки"), MORE("Ещё")
+    CALENDAR("Календарь"), TASKS("Задачи"), HABITS("Привычки"),
+    FAMILY("Семья"), LIFE_BALANCE("Баланс жизни"), SETTINGS("Настройки"), MORE("Ещё")
 }
 
 private val primaryDestinations = listOf(
-    Destination.TODAY, Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
+    Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,11 +100,9 @@ fun QuestLifeRoot(
     }
     val tasks by repository.tasks.collectAsState(initial = emptyList())
     val habits by repository.habits.collectAsState(initial = emptyList())
-    val quests by repository.quests.collectAsState(initial = emptyList())
     val goals by repository.familyGoals.collectAsState(initial = emptyList())
     val lifeAreas by repository.lifeAreas.collectAsState(initial = emptyList())
     val lifeGoals by repository.lifeGoals.collectAsState(initial = emptyList())
-    val totalXp by repository.totalXp.collectAsState(initial = 0L)
     val today = LocalDate.now()
     var calendarDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val calendarDate = LocalDate.parse(calendarDateText)
@@ -116,10 +111,9 @@ fun QuestLifeRoot(
     val progressRows by repository.habitProgress(today).collectAsState(initial = emptyList())
     val history by repository.habitHistory.collectAsState(initial = emptyList())
     val progress = remember(progressRows) { progressRows.associateBy { it.habitId } }
-    val level = remember(totalXp) { Progression.calculate(totalXp) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var selected by rememberSaveable { mutableStateOf(Destination.TODAY) }
+    var selected by rememberSaveable { mutableStateOf(Destination.CALENDAR) }
     var initialized by remember { mutableStateOf(false) }
     var startupError by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
@@ -129,9 +123,7 @@ fun QuestLifeRoot(
     var habitType by remember { mutableStateOf("COUNT") }
     var target by remember { mutableStateOf("1") }
     var unit by remember { mutableStateOf("раз") }
-    var showQuestDialog by remember { mutableStateOf(false) }
     var showFamilyDialog by remember { mutableStateOf(false) }
-    var reward by remember { mutableStateOf("20") }
 
     LaunchedEffect(repository) {
         try {
@@ -163,7 +155,6 @@ fun QuestLifeRoot(
             ) {
                 primaryDestinations.forEach { destination ->
                     val icon = when (destination) {
-                        Destination.TODAY -> Icons.Filled.Today
                         Destination.CALENDAR -> Icons.Filled.DateRange
                         Destination.TASKS -> Icons.Filled.EventNote
                         Destination.HABITS -> Icons.Filled.CheckCircle
@@ -173,7 +164,7 @@ fun QuestLifeRoot(
                     NavigationBarItem(
                         selected = selected == destination || (
                             destination == Destination.MORE &&
-                                selected in setOf(Destination.RPG, Destination.FAMILY, Destination.LIFE_BALANCE, Destination.SETTINGS)
+                                selected in setOf(Destination.FAMILY, Destination.LIFE_BALANCE, Destination.SETTINGS)
                         ),
                         onClick = { selected = destination },
                         icon = { Icon(icon, contentDescription = destination.title) },
@@ -191,13 +182,12 @@ fun QuestLifeRoot(
         },
         floatingActionButton = {
             if (selected != Destination.CALENDAR && selected != Destination.SETTINGS && selected != Destination.MORE && selected != Destination.LIFE_BALANCE) FloatingActionButton(onClick = {
-                name = ""; target = "1"; reward = "20"; priority = "NONE"
+                name = ""; target = "1"; priority = "NONE"
                 habitType = "COUNT"; unit = "раз"
                 when (selected) {
-                    Destination.TODAY, Destination.TASKS -> { isHabit = false; showAdd = true }
+                    Destination.TASKS -> { isHabit = false; showAdd = true }
                     Destination.CALENDAR -> Unit
                     Destination.HABITS -> { isHabit = true; showAdd = true }
-                    Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
                     Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
@@ -215,13 +205,6 @@ fun QuestLifeRoot(
             }
         } else {
             when (selected) {
-                Destination.TODAY -> TodayScreen(
-                    Modifier.padding(padding), tasks, habits, progress, quests, level,
-                    onTask = { id, done -> runAction { repository.setTaskCompleted(id, done) } },
-                    onTaskDeleted = { id -> runAction { repository.deleteTask(id) } },
-                    onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } },
-                    onHabitDeleted = { id -> runAction { repository.deleteHabit(id) } }
-                )
                 Destination.CALENDAR -> CalendarScreen(
                     modifier = Modifier.padding(padding),
                     tasks = tasks,
@@ -240,9 +223,6 @@ fun QuestLifeRoot(
                 Destination.HABITS -> HabitScreen(Modifier.padding(padding), habits, progress, history,
                     onHabit = { h, value -> runAction { repository.setHabitProgress(h.id, today, value) } },
                     onDelete = { id -> runAction { repository.deleteHabit(id) } })
-                Destination.RPG -> RpgScreen(Modifier.padding(padding), level, totalXp, quests) { id ->
-                    runAction { repository.completeQuest(id, true) }
-                }
                 Destination.FAMILY -> FamilyScreen(Modifier.padding(padding), goals,
                     onAdd = { id -> runAction { repository.incrementFamilyGoal(id) } },
                     onConfirm = { id -> runAction { repository.confirmFamilyGoalCompletion(id) } })
@@ -268,7 +248,6 @@ fun QuestLifeRoot(
                     }
                 )
                 Destination.MORE -> MoreScreen(
-                    onRpg = { selected = Destination.RPG },
                     onFamily = { selected = Destination.FAMILY },
                     onLifeBalance = { selected = Destination.LIFE_BALANCE },
                     onSettings = { selected = Destination.SETTINGS }
@@ -306,26 +285,6 @@ fun QuestLifeRoot(
         )
     }
 
-    if (showQuestDialog) {
-        AlertDialog(
-            onDismissRequest = { showQuestDialog = false },
-            title = { Text("Новый квест") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Название") })
-                    OutlinedTextField(reward, { reward = it.filter(Char::isDigit) }, label = { Text("Награда XP") })
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (name.isNotBlank()) runAction { repository.addQuest(name.trim(), reward.toLongOrNull()?.coerceAtLeast(1) ?: 20L) }
-                    showQuestDialog = false
-                }) { Text("Создать") }
-            },
-            dismissButton = { TextButton(onClick = { showQuestDialog = false }) { Text("Отмена") } }
-        )
-    }
-
     if (showFamilyDialog) {
         AlertDialog(
             onDismissRequest = { showFamilyDialog = false },
@@ -344,25 +303,6 @@ fun QuestLifeRoot(
             },
             dismissButton = { TextButton(onClick = { showFamilyDialog = false }) { Text("Отмена") } }
         )
-    }
-}
-
-@Composable
-private fun TodayScreen(
-    modifier: Modifier, tasks: List<TaskEntity>, habits: List<HabitEntity>,
-    progress: Map<String, HabitProgressEntity>, quests: List<com.example.questlife.data.local.QuestEntity>,
-    level: com.example.questlife.domain.LevelProgress,
-    onTask: (String, Boolean) -> Unit, onTaskDeleted: (String) -> Unit,
-    onHabit: (HabitEntity, Int) -> Unit, onHabitDeleted: (String) -> Unit
-) {
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("План на день", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 12.dp)) }
-        item { Text("Задачи", style = MaterialTheme.typography.titleMedium) }
-        items(tasks.filter { it.status != "COMPLETED" }, key = { it.id }) { TaskItem(it, onTask, onTaskDeleted) }
-        item { Text("Привычки", style = MaterialTheme.typography.titleMedium) }
-        items(habits, key = { it.id }) { habit -> HabitItem(habit, progress[habit.id], { value -> onHabit(habit, value) }, onHabitDeleted) }
-        item { Text("Активные квесты: ${quests.count { it.status == "ACTIVE" }}") }
-        item { Text("Уровень персонажа: ${level.level}") }
     }
 }
 
@@ -421,28 +361,6 @@ private fun HabitScreen(
         items(habits, key = { it.id }) { habit ->
             HabitItem(habit = habit, progress = progress[habit.id],
                 onChange = { value -> onHabit(habit, value) }, onDelete = onDelete)
-        }
-    }
-}
-
-@Composable
-private fun RpgScreen(
-    modifier: Modifier, level: com.example.questlife.domain.LevelProgress, xp: Long,
-    quests: List<com.example.questlife.data.local.QuestEntity>, onComplete: (String) -> Unit
-) {
-    LazyColumn(modifier.fillMaxSize().padding(18.dp)) {
-        item {
-            Text("Уровень ${level.level}", style = MaterialTheme.typography.headlineMedium)
-            Text("Опыт: ${"%.2f".format(xp / 100.0)} XP")
-            LinearProgressIndicator(progress = { level.fraction }, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(16.dp))
-            Text("Квесты", style = MaterialTheme.typography.titleMedium)
-        }
-        items(quests.filter { it.status == "ACTIVE" }, key = { it.id }) { quest ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(quest.title)
-                TextButton(onClick = { onComplete(quest.id) }) { Text("Завершить") }
-            }
         }
     }
 }
@@ -569,7 +487,6 @@ private fun HabitItem(
 
 @Composable
 private fun MoreScreen(
-    onRpg: () -> Unit,
     onFamily: () -> Unit,
     onLifeBalance: () -> Unit,
     onSettings: () -> Unit
@@ -580,7 +497,7 @@ private fun MoreScreen(
     ) {
         Text("Дополнительные разделы", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Игровой прогресс, семейные цели и параметры приложения",
+            "Семейные цели и параметры приложения", 
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -591,13 +508,6 @@ private fun MoreScreen(
             tonalElevation = 1.dp
         ) {
             Column {
-                MoreRow(
-                    title = "RPG",
-                    subtitle = "Уровень, опыт и активные квесты",
-                    icon = Icons.Filled.EmojiEvents,
-                    onClick = onRpg
-                )
-                Divider(color = MaterialTheme.colorScheme.outlineVariant)
                 MoreRow(
                     title = "Семья",
                     subtitle = "Общие цели и вклад участников",

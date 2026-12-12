@@ -87,7 +87,6 @@ private val primaryDestinations = listOf(
     Destination.TODAY, Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
 )
 
-private val Accent = Color(0xFF287D76)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,9 +180,9 @@ fun QuestLifeRoot(
                         icon = { Icon(icon, contentDescription = destination.title) },
                         label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Accent,
-                            selectedTextColor = Accent,
-                            indicatorColor = Accent.copy(alpha = 0.12f),
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -203,7 +202,7 @@ fun QuestLifeRoot(
                     Destination.FAMILY -> showFamilyDialog = true
                     Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
-            }, containerColor = Accent, contentColor = Color.White) {
+            }, containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")
             }
         }
@@ -427,14 +426,14 @@ private fun HabitScreen(
     }
 }
 
-private val HabitScreenBackground = Color(0xFFF7FAF8)
-private val HabitMintSurface = Color(0xFFE5F5ED)
-private val HabitMintIcon = Color(0xFFD8F3E7)
-private val HabitGreen = Color(0xFF168A5B)
-private val HabitGreenDark = Color(0xFF08734A)
-private val HabitInk = Color(0xFF202A27)
-private val HabitMuted = Color(0xFF78837E)
-private val HabitTrack = Color(0xFFE5EAE7)
+private val HabitScreenBackground: Color @Composable get() = MaterialTheme.colorScheme.background
+private val HabitMintSurface: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
+private val HabitMintIcon: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val HabitGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val HabitGreenDark: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val HabitInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val HabitMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val HabitTrack: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 private fun RpgScreen(
@@ -646,7 +645,7 @@ private fun MoreRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = Accent)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(

@@ -87,11 +87,16 @@ private val primaryDestinations = listOf(
     Destination.TODAY, Destination.CALENDAR, Destination.TASKS, Destination.HABITS, Destination.MORE
 )
 
-private val Accent = Color(0xFF287D76)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuestLifeRoot(repository: QuestLifeRepository) {
+fun QuestLifeRoot(
+    repository: QuestLifeRepository,
+    darkTheme: Boolean,
+    palette: String,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onPaletteChange: (String) -> Unit
+) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("questlife_settings", 0) }
     var showHabitsOnPastDays by rememberSaveable {
@@ -175,9 +180,9 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                         icon = { Icon(icon, contentDescription = destination.title) },
                         label = { Text(destination.title, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Accent,
-                            selectedTextColor = Accent,
-                            indicatorColor = Accent.copy(alpha = 0.12f),
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -197,7 +202,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Destination.FAMILY -> showFamilyDialog = true
                     Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
-            }, containerColor = Accent, contentColor = Color.White) {
+            }, containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")
             }
         }
@@ -257,7 +262,11 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     onShowHabitsOnPastDaysChange = { enabled ->
                         showHabitsOnPastDays = enabled
                         preferences.edit().putBoolean("show_habits_on_past_days", enabled).apply()
-                    }
+                    },
+                    darkTheme = darkTheme,
+                    onDarkThemeChange = onDarkThemeChange,
+                    palette = palette,
+                    onPaletteChange = onPaletteChange
                 )
                 Destination.MORE -> MoreScreen(
                     onRpg = { selected = Destination.RPG },
@@ -417,14 +426,14 @@ private fun HabitScreen(
     }
 }
 
-private val HabitScreenBackground = Color(0xFFF7FAF8)
-private val HabitMintSurface = Color(0xFFE5F5ED)
-private val HabitMintIcon = Color(0xFFD8F3E7)
-private val HabitGreen = Color(0xFF168A5B)
-private val HabitGreenDark = Color(0xFF08734A)
-private val HabitInk = Color(0xFF202A27)
-private val HabitMuted = Color(0xFF78837E)
-private val HabitTrack = Color(0xFFE5EAE7)
+private val HabitScreenBackground: Color @Composable get() = MaterialTheme.colorScheme.background
+private val HabitMintSurface: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
+private val HabitMintIcon: Color @Composable get() = MaterialTheme.colorScheme.secondaryContainer
+private val HabitGreen: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val HabitGreenDark: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val HabitInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val HabitMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val HabitTrack: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 private fun RpgScreen(
@@ -636,7 +645,7 @@ private fun MoreRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = Accent)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -656,12 +665,42 @@ private fun MoreRow(
 @Composable
 private fun SettingsScreen(
     showHabitsOnPastDays: Boolean,
-    onShowHabitsOnPastDaysChange: (Boolean) -> Unit
+    onShowHabitsOnPastDaysChange: (Boolean) -> Unit,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    palette: String,
+    onPaletteChange: (String) -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text("Внешний вид", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Тёмная тема", style = MaterialTheme.typography.bodyLarge)
+                Text("Применяется ко всем разделам приложения", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+        }
+        Text("Цветовая палитра", style = MaterialTheme.typography.titleMedium)
+        val palettes = listOf(
+            "teal" to "Морская", "violet" to "Фиолетовая",
+            "rose" to "Розовая", "emerald" to "Изумрудная", "amber" to "Янтарная"
+        )
+        palettes.chunked(2).forEach { paletteRow ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                paletteRow.forEach { (key, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = palette == key,
+                        onClick = { onPaletteChange(key) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+        }
+        Divider()
         Text("Календарь", style = MaterialTheme.typography.titleLarge)
         Row(
             Modifier.fillMaxWidth(),

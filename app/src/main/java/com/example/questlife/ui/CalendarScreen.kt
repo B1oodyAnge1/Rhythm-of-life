@@ -31,7 +31,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val CalLocale = Locale("ru")
-private val CalAccent = Color(0xFF287D76)
+private val CalAccent: Color @Composable get() = MaterialTheme.colorScheme.primary
 private val CalHigh = Color(0xFFE56B61)
 private val CalMedium = Color(0xFFE4A23B)
 private val CalLow = Color(0xFF5795C7)

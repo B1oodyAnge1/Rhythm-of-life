@@ -195,7 +195,7 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     Destination.HABITS -> { isHabit = true; showAdd = true }
                     Destination.RPG -> showQuestDialog = true
                     Destination.FAMILY -> showFamilyDialog = true
-                    Destination.SETTINGS, Destination.MORE -> Unit
+                    Destination.LIFE_BALANCE, Destination.SETTINGS, Destination.MORE -> Unit
                 }
             }, containerColor = Accent, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Добавить")

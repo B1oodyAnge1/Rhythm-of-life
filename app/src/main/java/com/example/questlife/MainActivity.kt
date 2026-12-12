@@ -28,6 +28,14 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS xp_ledger")
+        db.execSQL("DROP TABLE IF EXISTS quests")
+        db.execSQL("DROP TABLE IF EXISTS user_profiles")
+    }
+}
+
 class MainActivity : ComponentActivity() {
     private lateinit var database: AppDatabase
 
@@ -37,7 +45,7 @@ class MainActivity : ComponentActivity() {
             applicationContext,
             AppDatabase::class.java,
             "questlife-local.db"
-        ).addMigrations(MIGRATION_1_2).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         val repository = QuestLifeRepository(database)
         setContent {

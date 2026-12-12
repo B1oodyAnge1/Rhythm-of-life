@@ -54,12 +54,11 @@ fun CalendarScreen(
     showHabitsOnPastDays: Boolean,
     onAddTask: (String, LocalDate) -> Unit
 ) {
-    var monthText by rememberSaveable { mutableStateOf(YearMonth.from(selectedDate).toString()) }
     var modeText by rememberSaveable { mutableStateOf(CalMode.MONTH.name) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var taskTitle by rememberSaveable { mutableStateOf("") }
     val mode = CalMode.valueOf(modeText)
-    val month = YearMonth.parse(monthText)
+    val month = YearMonth.from(selectedDate)
     val datedTasks = tasks.filter { it.dueDate != null }
     val dayTasks = datedTasks.filter { it.dueDate == selectedDate.toString() }
         .sortedWith(compareBy<TaskEntity> { it.status == "COMPLETED" }.thenBy { priorityOrder(it.priority) })
@@ -70,7 +69,6 @@ fun CalendarScreen(
         when (mode) {
             CalMode.MONTH -> {
                 val target = month.plusMonths(delta)
-                monthText = target.toString()
                 if (YearMonth.from(selectedDate) != target) onDateSelected(target.atDay(1))
             }
             CalMode.WEEK -> onDateSelected(selectedDate.plusWeeks(delta))
@@ -95,7 +93,7 @@ fun CalendarScreen(
                         }
                         Column {
                             Text(
-                                if (mode == CalMode.DAY) dateTitle(selectedDate) else "$monthLabel \${month.year}",
+                                if (mode == CalMode.DAY) dateTitle(selectedDate) else "$monthLabel ${month.year}",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -113,7 +111,6 @@ fun CalendarScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
                             val today = LocalDate.now()
-                            monthText = YearMonth.from(today).toString()
                             onDateSelected(today)
                         }) { Text("Сегодня") }
                         IconButton(onClick = { move(1) }) {
@@ -134,7 +131,6 @@ fun CalendarScreen(
                                 .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent, RoundedCornerShape(9.dp))
                                 .clickable {
                                     modeText = option.name
-                                    monthText = YearMonth.from(selectedDate).toString()
                                 }
                                 .padding(vertical = 9.dp),
                             contentAlignment = Alignment.Center
@@ -161,7 +157,6 @@ fun CalendarScreen(
                     compact = mode == CalMode.WEEK,
                     onSelect = {
                         onDateSelected(it)
-                        monthText = YearMonth.from(it).toString()
                     }
                 )
             }
@@ -180,7 +175,7 @@ fun CalendarScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        if (dayTasks.isEmpty()) "Нет запланированных задач" else "\${dayTasks.size} задач",
+                        if (dayTasks.isEmpty()) "Нет запланированных задач" else "${dayTasks.size} задач",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -234,7 +229,7 @@ fun CalendarScreen(
         } else if (habits.isEmpty()) {
             item { Text("Активных привычек пока нет", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
-            items(habits, key = { "habit-\${it.id}" }) { habit ->
+            items(habits, key = { "habit-${it.id}" }) { habit ->
                 val value = habitProgress[habit.id]?.actualValue ?: 0
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(
@@ -247,7 +242,7 @@ fun CalendarScreen(
                             Box(Modifier.size(8.dp).background(CalHabit, CircleShape))
                             Text(habit.title, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text("$value / \${habit.targetValue} \${habit.unitLabel}",
+                        Text("$value / ${habit.targetValue} ${habit.unitLabel}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

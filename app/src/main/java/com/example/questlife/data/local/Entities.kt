@@ -30,7 +30,6 @@ data class HabitEntity(
     val inputType: String,
     val targetValue: Int,
     val unitLabel: String,
-    val fullPeriodRewardUnits: Long,
     val status: String,
     val createdAt: Long
 )

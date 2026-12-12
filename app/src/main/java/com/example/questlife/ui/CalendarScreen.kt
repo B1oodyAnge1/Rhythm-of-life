@@ -93,7 +93,7 @@ fun CalendarScreen(
                         }
                         Column {
                             Text(
-                                if (mode == CalMode.DAY) dateTitle(selectedDate) else "$monthLabel \${month.year}",
+                                if (mode == CalMode.DAY) dateTitle(selectedDate) else "$monthLabel ${month.year}",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -175,7 +175,7 @@ fun CalendarScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        if (dayTasks.isEmpty()) "Нет запланированных задач" else "\${dayTasks.size} задач",
+                        if (dayTasks.isEmpty()) "Нет запланированных задач" else "${dayTasks.size} задач",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -229,7 +229,7 @@ fun CalendarScreen(
         } else if (habits.isEmpty()) {
             item { Text("Активных привычек пока нет", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
-            items(habits, key = { "habit-\${it.id}" }) { habit ->
+            items(habits, key = { "habit-${it.id}" }) { habit ->
                 val value = habitProgress[habit.id]?.actualValue ?: 0
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(
@@ -242,7 +242,7 @@ fun CalendarScreen(
                             Box(Modifier.size(8.dp).background(CalHabit, CircleShape))
                             Text(habit.title, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text("$value / \${habit.targetValue} \${habit.unitLabel}",
+                        Text("$value / ${habit.targetValue} ${habit.unitLabel}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

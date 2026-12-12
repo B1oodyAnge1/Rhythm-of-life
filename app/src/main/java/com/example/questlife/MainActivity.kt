@@ -7,11 +7,16 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.example.questlife.data.local.AppDatabase
 import com.example.questlife.data.local.QuestLifeRepository
 import com.example.questlife.ui.QuestLifeRoot
+import com.example.questlife.ui.AppPalette
+import com.example.questlife.ui.questLifeColorScheme
 
 private val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -36,8 +41,29 @@ class MainActivity : ComponentActivity() {
 
         val repository = QuestLifeRepository(database)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF287D76), secondary = Color(0xFF287D76))) {
-                QuestLifeRoot(repository = repository)
+            val preferences = remember {
+                applicationContext.getSharedPreferences("questlife_settings", MODE_PRIVATE)
+            }
+            var darkTheme by remember {
+                mutableStateOf(preferences.getBoolean("dark_theme", false))
+            }
+            var palette by remember {
+                mutableStateOf(AppPalette.fromName(preferences.getString("color_palette", "TEAL") ?: "TEAL"))
+            }
+            MaterialTheme(colorScheme = questLifeColorScheme(darkTheme, palette)) {
+                QuestLifeRoot(
+                    repository = repository,
+                    darkTheme = darkTheme,
+                    palette = palette,
+                    onDarkThemeChange = {
+                        darkTheme = it
+                        preferences.edit().putBoolean("dark_theme", it).apply()
+                    },
+                    onPaletteChange = {
+                        palette = it
+                        preferences.edit().putString("color_palette", it.name).apply()
+                    }
+                )
             }
         }
     }

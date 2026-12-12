@@ -391,7 +391,7 @@ private fun HabitScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(color = Color.White.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp)) {
+                    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp)) {
                         Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(12.dp).size(27.dp))
                     }
@@ -508,7 +508,7 @@ private fun HabitItem(
         "DURATION" -> Icons.Filled.AccessTime
         else -> Icons.Filled.BarChart
     }
-    Surface(modifier = Modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp) {
+    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(15.dp)) {

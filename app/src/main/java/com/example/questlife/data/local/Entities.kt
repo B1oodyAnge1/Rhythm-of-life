@@ -24,7 +24,9 @@ data class HabitEntity(
     val targetValue: Int,
     val unitLabel: String,
     val status: String,
-    val createdAt: Long
+    val createdAt: Long,
+    @Deprecated("Legacy database compatibility only; not used by application logic")
+    val fullPeriodRewardUnits: Long = 0L
 )
 
 @Entity(

@@ -91,7 +91,13 @@ private val Accent = Color(0xFF287D76)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuestLifeRoot(repository: QuestLifeRepository) {
+fun QuestLifeRoot(
+    repository: QuestLifeRepository,
+    darkTheme: Boolean,
+    palette: String,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onPaletteChange: (String) -> Unit
+) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("questlife_settings", 0) }
     var showHabitsOnPastDays by rememberSaveable {
@@ -257,7 +263,11 @@ fun QuestLifeRoot(repository: QuestLifeRepository) {
                     onShowHabitsOnPastDaysChange = { enabled ->
                         showHabitsOnPastDays = enabled
                         preferences.edit().putBoolean("show_habits_on_past_days", enabled).apply()
-                    }
+                    },
+                    darkTheme = darkTheme,
+                    onDarkThemeChange = onDarkThemeChange,
+                    palette = palette,
+                    onPaletteChange = onPaletteChange
                 )
                 Destination.MORE -> MoreScreen(
                     onRpg = { selected = Destination.RPG },
@@ -656,12 +666,42 @@ private fun MoreRow(
 @Composable
 private fun SettingsScreen(
     showHabitsOnPastDays: Boolean,
-    onShowHabitsOnPastDaysChange: (Boolean) -> Unit
+    onShowHabitsOnPastDaysChange: (Boolean) -> Unit,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    palette: String,
+    onPaletteChange: (String) -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text("Внешний вид", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Тёмная тема", style = MaterialTheme.typography.bodyLarge)
+                Text("Применяется ко всем разделам приложения", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+        }
+        Text("Цветовая палитра", style = MaterialTheme.typography.titleMedium)
+        val palettes = listOf(
+            "teal" to "Морская", "violet" to "Фиолетовая",
+            "rose" to "Розовая", "emerald" to "Изумрудная", "amber" to "Янтарная"
+        )
+        palettes.chunked(2).forEach { paletteRow ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                paletteRow.forEach { (key, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = palette == key,
+                        onClick = { onPaletteChange(key) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+        }
+        Divider()
         Text("Календарь", style = MaterialTheme.typography.titleLarge)
         Row(
             Modifier.fillMaxWidth(),

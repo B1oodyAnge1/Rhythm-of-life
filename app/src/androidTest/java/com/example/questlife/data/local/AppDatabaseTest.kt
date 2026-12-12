@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,12 +23,11 @@ class AppDatabaseTest {
 
     @After fun closeDb() = db.close()
 
-    @Test fun profileAndLedgerPersistInDatabase() = runBlocking {
-        db.profiles().insert(UserProfileEntity("local-user", "Игрок", 1L))
-        db.xpLedger().append(
-            XpLedgerEntity("entry-1", "local-user", "TASK", "task-1", 500L, "CREDIT", "idem-1", 1, """{"targetUnits":500}""", 2L)
-        )
-        assertNotNull(db.profiles().observe().first())
-        assertEquals(500L, db.xpLedger().total("local-user"))
+    @Test fun tasksAndHabitsPersistInDatabase() = runBlocking {
+        db.tasks().insert(TaskEntity("task-1", "Проверка", null, "NONE", "OPEN", 1L, null))
+        db.habits().insert(HabitEntity("habit-1", "Чтение", "COUNT", 10, "мин", "ACTIVE", 1L))
+
+        assertEquals("Проверка", db.tasks().observeAll().first().single().title)
+        assertEquals("Чтение", db.habits().observeAll().first().single().title)
     }
 }

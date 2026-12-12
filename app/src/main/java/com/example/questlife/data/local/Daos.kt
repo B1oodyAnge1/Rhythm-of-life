@@ -7,14 +7,6 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface ProfileDao {
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(profile: UserProfileEntity)
-    @Query("SELECT * FROM user_profiles LIMIT 1")
-    fun observe(): Flow<UserProfileEntity?>
-}
-
-@Dao
 interface TaskDao {
     @Query("SELECT * FROM tasks WHERE status != 'DELETED' ORDER BY CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'LOW' THEN 2 ELSE 3 END, createdAt DESC")
     fun observeAll(): Flow<List<TaskEntity>>
@@ -49,18 +41,6 @@ interface HabitDao {
 }
 
 @Dao
-interface QuestDao {
-    @Query("SELECT * FROM quests ORDER BY CASE status WHEN 'ACTIVE' THEN 0 ELSE 1 END, createdAt DESC")
-    fun observeAll(): Flow<List<QuestEntity>>
-    @Insert
-    suspend fun insert(quest: QuestEntity)
-    @Query("SELECT * FROM quests WHERE id = :id LIMIT 1")
-    suspend fun find(id: String): QuestEntity?
-    @Query("UPDATE quests SET status = :status, completedAt = :completedAt WHERE id = :id")
-    suspend fun setStatus(id: String, status: String, completedAt: Long?): Int
-}
-
-@Dao
 interface FamilyGoalDao {
     @Query("SELECT * FROM family_goals ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<FamilyGoalEntity>>
@@ -71,25 +51,6 @@ interface FamilyGoalDao {
     @Query("UPDATE family_goals SET currentValue = :value, status = :status WHERE id = :id")
     suspend fun updateProgress(id: String, value: Int, status: String)
 }
-
-@Dao
-interface XpLedgerDao {
-    @Insert
-    suspend fun append(entry: XpLedgerEntity)
-    @Query("SELECT COALESCE(SUM(xpUnits), 0) FROM xp_ledger WHERE userId = :userId")
-    fun observeTotal(userId: String): Flow<Long>
-    @Query("SELECT COALESCE(SUM(xpUnits), 0) FROM xp_ledger WHERE userId = :userId")
-    suspend fun total(userId: String): Long
-    @Query("SELECT COUNT(*) FROM xp_ledger")
-    suspend fun countEntries(): Int
-    @Query("SELECT COALESCE(SUM(xpUnits), 0) FROM xp_ledger WHERE userId = :userId AND sourceType = :sourceType AND sourceId = :sourceId")
-    suspend fun netForSource(userId: String, sourceType: String, sourceId: String): Long
-    @Query("SELECT COUNT(*) FROM xp_ledger WHERE userId = :userId AND sourceType = :sourceType AND sourceId = :sourceId")
-    suspend fun countForSource(userId: String, sourceType: String, sourceId: String): Int
-    @Query("SELECT * FROM xp_ledger WHERE userId = :userId ORDER BY occurredAt, id")
-    suspend fun entriesForUser(userId: String): List<XpLedgerEntity>
-}
-
 
 @Dao
 interface LifeAreaDao {

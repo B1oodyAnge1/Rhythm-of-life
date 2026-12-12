@@ -31,7 +31,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val CalLocale = Locale("ru")
-private val CalAccent = Color(0xFF287D76)
 private val CalHigh = Color(0xFFE56B61)
 private val CalMedium = Color(0xFFE4A23B)
 private val CalLow = Color(0xFF5795C7)
@@ -187,7 +186,7 @@ fun CalendarScreen(
                     )
                 }
                 IconButton(onClick = { showAdd = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Добавить задачу", tint = CalAccent)
+                    Icon(Icons.Default.Add, contentDescription = "Добавить задачу", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -320,7 +319,7 @@ private fun TickTickCalendarGrid(
                         val today = date == LocalDate.now()
                         Column(
                             Modifier.weight(1f).padding(horizontal = 2.dp)
-                                .background(if (selected) CalAccent else Color.Transparent, RoundedCornerShape(11.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(11.dp))
                                 .clickable { onSelect(date) }
                                 .padding(top = 6.dp, bottom = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

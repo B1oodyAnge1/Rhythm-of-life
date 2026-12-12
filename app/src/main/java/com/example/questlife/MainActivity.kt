@@ -28,6 +28,23 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE habits_new (id TEXT NOT NULL, title TEXT NOT NULL, inputType TEXT NOT NULL, targetValue INTEGER NOT NULL, unitLabel TEXT NOT NULL, status TEXT NOT NULL, createdAt INTEGER NOT NULL, PRIMARY KEY(id))"
+        )
+        db.execSQL(
+            "INSERT INTO habits_new (id, title, inputType, targetValue, unitLabel, status, createdAt) SELECT id, title, inputType, targetValue, unitLabel, status, createdAt FROM habits"
+        )
+        db.execSQL("DROP TABLE habits")
+        db.execSQL("ALTER TABLE habits_new RENAME TO habits")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_habits_status ON habits(status)")
+        db.execSQL("DROP TABLE IF EXISTS xp_ledger")
+        db.execSQL("DROP TABLE IF EXISTS quests")
+        db.execSQL("DROP TABLE IF EXISTS user_profiles")
+    }
+}
+
 class MainActivity : ComponentActivity() {
     private lateinit var database: AppDatabase
 
@@ -37,7 +54,7 @@ class MainActivity : ComponentActivity() {
             applicationContext,
             AppDatabase::class.java,
             "questlife-local.db"
-        ).addMigrations(MIGRATION_1_2).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
         val repository = QuestLifeRepository(database)
         setContent {
